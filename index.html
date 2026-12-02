@@ -399,7 +399,10 @@
   async function speak(text) {
     if (!text) return;
     
-    // 1. 优先尝试使用浏览器自带语音 (电脑和部分手机支持，速度最快)
+    // 如果你希望所有设备（包括电脑）都统一使用腾讯云的优质标准发音，
+    // 我们可以直接注释掉浏览器自带语音的逻辑。
+    
+    /* 
     if (window.speechSynthesis) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
@@ -408,6 +411,35 @@
       utterance.pitch = 1;
       window.speechSynthesis.speak(utterance);
       return;
+    }
+    */
+
+    // 直接走腾讯云 TTS 接口
+    try {
+      // 👇👇👇 请在这里填入你的云函数 URL 👇👇👇
+      const response = await fetch('YOUR_TENCENT_CLOUD_URL', { 
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text })
+      });
+      
+      const result = await response.json();
+      
+      // 判断是否成功获取到音频数据
+      if (result.audioBase64) {
+        const audioSrc = 'data:audio/mp3;base64,' + result.audioBase64;
+        const audio = new Audio(audioSrc);
+        audio.play();
+      } else {
+        console.error('TTS 返回错误:', result);
+        // 如果腾讯云返回了错误，弹出具体错误原因
+        alert('语音生成失败: ' + (result.error || '未知错误'));
+      }
+    } catch (error) {
+      console.error('请求 TTS 失败:', error);
+      alert('网络请求失败，请检查云函数地址是否正确，或者是否开启了跨域支持。');
+    }
+  }
     }
 
     // 2. 如果不支持，或者被系统禁用，则请求腾讯云 TTS 接口
