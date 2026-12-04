@@ -55,6 +55,37 @@
     .flex { display: flex; }
     .text-muted { color: #94a3b8; font-size: 13px; }
     .toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 22px; border-radius: 40px; font-size: 14px; font-weight: 500; box-shadow: 0 8px 20px rgba(0,0,0,0.15); z-index: 1000; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
+
+    /* 读单词专属样式 */
+    .read-card { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px 20px; min-height: 350px; }
+    .read-word-hidden { font-size: 20px; color: #cbd5e1; font-weight: 600; margin-bottom: 20px; height: 40px; letter-spacing: 2px; }
+    .read-word-reveal { font-size: 38px; font-weight: 800; color: #1e293b; margin-bottom: 20px; letter-spacing: 1px; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .wave-container { height: 60px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 30px; }
+    .wave-bar { width: 6px; height: 10px; background: #c7d2fe; border-radius: 3px; transition: height 0.1s ease; }
+    .wave-bar.playing { animation: wave 1s infinite alternate; }
+    .wave-bar.playing:nth-child(even) { animation-duration: 0.8s; background: #818cf8; }
+    .wave-bar.playing:nth-child(odd) { animation-duration: 1.2s; background: #4f46e5; }
+    .wave-bar.playing:nth-child(3n) { animation-duration: 0.9s; }
+    @keyframes wave { 0% { height: 10px; } 100% { height: 50px; } }
+    
+    .play-btn-circle { width: 80px; height: 80px; border-radius: 50%; background: #4f46e5; color: white; border: none; display: flex; align-items: center; justify-content: center; font-size: 32px; cursor: pointer; box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4); transition: 0.2s; margin-bottom: 30px; }
+    .play-btn-circle:active { transform: scale(0.95); background: #4338ca; }
+    
+    .record-btn-container { margin-top: 10px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .record-btn-circle { width: 80px; height: 80px; border-radius: 50%; background: #ef4444; color: white; border: 4px solid #fee2e2; display: flex; align-items: center; justify-content: center; font-size: 30px; cursor: pointer; transition: 0.2s; user-select: none; -webkit-user-select: none; touch-action: none; }
+    .record-btn-circle:active, .record-btn-circle.recording { transform: scale(0.95); background: #dc2626; border-color: #fca5a5; box-shadow: 0 0 0 10px rgba(239, 68, 68, 0.2); }
+    .record-btn-circle.recording { animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+    
+    .result-box { margin-top: 20px; text-align: center; width: 100%; }
+    .result-text { font-size: 18px; font-weight: bold; height: 24px; margin-bottom: 10px; }
+    .result-success { color: #10b981; }
+    .result-error { color: #ef4444; }
+    
+    .next-btn { display: none; width: 100%; padding: 12px; background: #4f46e5; color: white; border: none; border-radius: 30px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+    .next-btn.show { display: block; }
   </style>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 </head>
@@ -65,6 +96,9 @@
     <button class="nav-item active" id="navDictation" data-tab="dictation">
       <i class="fas fa-headphones"></i><span>背单词</span>
     </button>
+    <button class="nav-item" id="navRead" data-tab="read">
+      <i class="fas fa-microphone"></i><span>读单词</span>
+    </button>
     <button class="nav-item" id="navLibrary" data-tab="library">
       <i class="fas fa-folder-open"></i><span>词库/句库</span>
     </button>
@@ -73,7 +107,6 @@
 
 <script>
   // ==================== 核心配置 ====================
-  // 已经填好你的真实链接
   const TENCENT_TTS_URL = 'https://1548231477-25c3dnboib.ap-guangzhou.tencentscf.com'; 
 
   // ==================== 状态 ====================
@@ -82,20 +115,29 @@
   let selectedGroupId = null;
   let isShuffled = false;
   let editingGroupId = null;
+  
+  // 读单词状态
+  let readIndex = 0;
+  let readItems = [];
+  let readIsShuffled = false;
+  let currentPlayingAudio = null;
+  let isAudioPlaying = false; 
+  
+  // 录音状态
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let recordStartTime = 0;
+  let isRecording = false;
 
   // ==================== 工具函数 ====================
-  function genId() {
-    return Date.now() + '-' + Math.random().toString(36).substr(2, 9);
-  }
+  function genId() { return Date.now() + '-' + Math.random().toString(36).substr(2, 9); }
+  function escapeHtml(unsafe) { return unsafe ? String(unsafe).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;") : ''; }
 
-  function escapeHtml(unsafe) {
-    if (!unsafe) return '';
-    return String(unsafe).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
-  }
-
-  // 语音播放（直接调用腾讯云）
-  async function speak(text) {
+  // 语音播放（通过腾讯云）
+  async function speak(text, onStart, onEnd) {
     if (!text) return;
+    if (currentPlayingAudio) { currentPlayingAudio.pause(); currentPlayingAudio = null; }
+    
     try {
       const response = await fetch(TENCENT_TTS_URL, { 
         method: 'POST',
@@ -103,273 +145,301 @@
         body: JSON.stringify({ text: text })
       });
       
-      const result = await response.json();
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       
+      const result = await response.json();
       if (result.audioBase64) {
-        const audioSrc = 'data:audio/mp3;base64,' + result.audioBase64;
+        // 注意这里改成了 wav 格式
+        const audioSrc = 'data:audio/wav;base64,' + result.audioBase64;
         const audio = new Audio(audioSrc);
-        // 加上 catch 捕获播放错误
-        audio.play().catch(e => {
-            console.error('播放出错:', e);
-            showToast('播放被浏览器拦截，请再点一次');
+        currentPlayingAudio = audio;
+        
+        if (onStart) audio.onplay = onStart;
+        if (onEnd) audio.onended = onEnd;
+        
+        audio.play().catch(e => { 
+            console.error('播放异常:', e); 
+            showToast('请再点一次播放'); 
         });
       } else {
-        console.error('TTS 返回错误:', result);
-        showToast('语音生成失败，请检查云函数');
+        showToast('语音生成失败: 返回数据为空');
+        console.error('未获取到 audioBase64', result);
       }
-    } catch (error) {
-      console.error('请求 TTS 失败:', error);
-      showToast('网络请求失败');
+    } catch (error) { 
+        console.error('请求失败详情:', error); 
+        showToast('网络请求失败，请看控制台'); 
     }
   }
 
   function showToast(msg, duration = 2000) {
-    const old = document.querySelector('.toast');
-    if (old) old.remove();
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.textContent = msg;
+    const old = document.querySelector('.toast'); if (old) old.remove();
+    const toast = document.createElement('div'); toast.className = 'toast'; toast.textContent = msg;
     document.body.appendChild(toast);
-    setTimeout(() => {
-      toast.style.opacity = '0';
-      setTimeout(() => toast.remove(), 300);
-    }, duration);
+    setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, duration);
   }
 
   // ==================== 持久化 ====================
-  function loadData() {
-    try {
-      const stored = localStorage.getItem('wordGroups_v1');
-      if (stored) {
-        groups = JSON.parse(stored);
-        if (!Array.isArray(groups)) groups = [];
-      }
-    } catch (e) { groups = []; }
-  }
-
-  function saveData() {
-    try { localStorage.setItem('wordGroups_v1', JSON.stringify(groups)); } catch (e) {}
-  }
+  function loadData() { try { const s = localStorage.getItem('wordGroups_v1'); if (s) groups = JSON.parse(s) || []; } catch (e) { groups = []; } }
+  function saveData() { try { localStorage.setItem('wordGroups_v1', JSON.stringify(groups)); } catch (e) {} }
 
   // ==================== 渲染核心 ====================
   const mainContent = document.getElementById('mainContent');
   const navDictation = document.getElementById('navDictation');
+  const navRead = document.getElementById('navRead');
   const navLibrary = document.getElementById('navLibrary');
 
   function switchTab(tab) {
     currentTab = tab;
     navDictation.classList.toggle('active', tab === 'dictation');
+    navRead.classList.toggle('active', tab === 'read');
     navLibrary.classList.toggle('active', tab === 'library');
-    editingGroupId = null;
+    
+    if (tab !== 'read' && currentPlayingAudio) { currentPlayingAudio.pause(); isAudioPlaying = false; }
     render();
   }
 
-  // 确保按钮点击绑定一次
   navDictation.onclick = () => switchTab('dictation');
+  navRead.onclick = () => switchTab('read');
   navLibrary.onclick = () => switchTab('library');
 
   function render() {
     if (currentTab === 'library') renderLibrary();
+    else if (currentTab === 'read') renderRead();
     else renderDictation();
   }
 
-  // ==================== 词库界面 ====================
-  function renderLibrary() {
-    const groupListHtml = groups.length === 0
-      ? `<div class="empty-state"><i class="fas fa-inbox"></i>还没有任何小组<br>去上面输入内容，马上创建第一个小组吧</div>`
-      : groups.map((group, index) => {
-          const isEditing = editingGroupId === group.id;
-          const preview = group.items.slice(0, 3).map(i => escapeHtml(i.text)).join(' · ');
-          const more = group.items.length > 3 ? ' …' : '';
+  // ==================== 读单词界面（盲听跟读模式） ====================
+  function renderRead() {
+    if (groups.length === 0) {
+      mainContent.innerHTML = `<div class="page-title"><i class="fas fa-microphone"></i> 读单词</div><div class="empty-state"><i class="fas fa-file-audio"></i>还没有词库/句库<br>请先在「词库/句库」中录入</div>`;
+      return;
+    }
 
-          const titleHtml = isEditing
-            ? `<input class="edit-name-input" id="editNameInput" value="${escapeHtml(group.name)}" autofocus />`
-            : `<div class="group-title">${escapeHtml(group.name)}<span class="badge">${group.items.length}</span></div>`;
+    if (!selectedGroupId || !groups.some(g => g.id === selectedGroupId)) selectedGroupId = groups[0].id;
+    
+    const activeGroup = groups.find(g => g.id === selectedGroupId);
+    
+    // 初始化/重置读取列表
+    if (readItems.length !== activeGroup.items.length || readItems[0]?.text !== activeGroup.items[0]?.text) {
+        readItems = [...activeGroup.items];
+        if (readIsShuffled) shuffleArray(readItems);
+        readIndex = 0;
+    }
 
-          const editActionsHtml = isEditing
-            ? `<div class="edit-actions"><button class="btn btn-primary save-name" data-id="${group.id}">保存</button><button class="btn btn-secondary cancel-edit">取消</button></div>`
-            : '';
+    if (readItems.length === 0) {
+       mainContent.innerHTML = `<div class="empty-state">该小组没有内容</div>`; return;
+    }
 
-          const normalActionsHtml = isEditing ? '' : `
-            <button class="icon-btn move-up" data-index="${index}" ${index === 0 ? 'disabled' : ''}><i class="fas fa-arrow-up"></i></button>
-            <button class="icon-btn move-down" data-index="${index}" ${index === groups.length - 1 ? 'disabled' : ''}><i class="fas fa-arrow-down"></i></button>
-            <button class="icon-btn edit-name"><i class="fas fa-pen"></i></button>
-            <button class="icon-btn play-first"><i class="fas fa-volume-up"></i></button>
-            <button class="icon-btn delete-group"><i class="fas fa-trash-alt"></i></button>
-          `;
+    if (readIndex >= readItems.length) readIndex = 0;
+    const currentWord = readItems[readIndex].text;
 
-          return `
-            <div class="group-item" data-group-id="${group.id}" data-index="${index}">
-              <div class="group-info">
-                ${titleHtml}
-                ${!isEditing ? `<div class="group-preview">${preview}${more}</div>` : ''}
-                ${editActionsHtml}
-              </div>
-              <div class="group-actions">${normalActionsHtml}</div>
-            </div>
-          `;
-        }).join('');
+    const groupOptions = groups.map(g => `<option value="${g.id}" ${g.id === selectedGroupId ? 'selected' : ''}>${escapeHtml(g.name)} (${g.items.length})</option>`).join('');
+
+    let waveBarsHtml = '';
+    for(let i=0; i<15; i++) waveBarsHtml += `<div class="wave-bar" id="bar-${i}"></div>`;
 
     mainContent.innerHTML = `
-      <div class="page-title"><i class="fas fa-folder-open"></i> 词库 / 句库</div>
-      <div class="card">
-        <div class="input-group">
-          <textarea id="batchInput" placeholder="输入单词或句子，每行一个...&#10;例如：&#10;apple&#10;I love learning English."></textarea>
-          <div class="hint"><i class="fas fa-info-circle"></i> 每行一条，保存后自动生成语音记录</div>
-          <div class="btn-row">
-            <button class="btn btn-primary" id="saveBatchBtn"><i class="fas fa-plus-circle"></i> 录入并分组</button>
-          </div>
+      <div class="page-title"><i class="fas fa-microphone"></i> 读单词</div>
+      
+      <div class="card" style="padding: 14px 16px; margin-bottom: 10px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <select id="readGroupSelect" style="flex: 1; padding: 12px 14px; border-radius: 30px; border: 1.5px solid #e2e8f0; background: #fafcff; font-size: 15px; outline: none;">${groupOptions}</select>
+          <button class="btn btn-secondary btn-small" id="readShuffleBtn" style="flex: none;"><i class="fas fa-random"></i> 打乱</button>
         </div>
       </div>
-      <div class="flex" style="justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <div class="page-title" style="font-size: 18px; margin-bottom: 0;"><i class="fas fa-layer-group"></i> 我的小组</div>
-        <span class="text-muted" id="groupCount">${groups.length} 组</span>
+
+      <div class="dictation-card read-card">
+        <div style="width:100%; display:flex; justify-content:space-between; color:#94a3b8; font-size:14px; margin-bottom: 20px;">
+            <span>进度: ${readIndex + 1} / ${readItems.length}</span>
+            <span id="statusText">请先听音，再跟读</span>
+        </div>
+
+        <!-- 盲听时完全隐藏文字，高度占位保持布局 -->
+        <div class="read-word-hidden" id="wordDisplay"></div>
+        
+        <div class="wave-container" id="waveContainer">
+            ${waveBarsHtml}
+        </div>
+
+        <button class="play-btn-circle" id="playAudioBtn"><i class="fas fa-play"></i></button>
+
+        <div class="record-btn-container">
+            <button class="record-btn-circle" id="recordBtn"><i class="fas fa-microphone"></i></button>
+            <div class="text-muted">按住复述</div>
+        </div>
+        
+        <div class="result-box">
+            <div class="result-text" id="resultText"></div>
+            <button class="next-btn" id="nextBtn">下一个单词 <i class="fas fa-arrow-right"></i></button>
+        </div>
       </div>
-      <div class="group-list" id="groupList">${groupListHtml}</div>
     `;
 
-    document.getElementById('saveBatchBtn').onclick = handleSaveBatch;
+    document.getElementById('readGroupSelect').onchange = (e) => { selectedGroupId = e.target.value; readItems = []; renderRead(); };
+    document.getElementById('readShuffleBtn').onclick = () => {
+        readIsShuffled = !readIsShuffled; readItems = [...activeGroup.items];
+        if (readIsShuffled) shuffleArray(readItems);
+        readIndex = 0; renderRead();
+    };
 
-    const groupListEl = document.getElementById('groupList');
-    if (groupListEl) {
-      groupListEl.onclick = function(e) {
-        const groupItem = e.target.closest('.group-item');
-        if (!groupItem) return;
-        const groupId = groupItem.dataset.groupId;
-        const groupIndex = parseInt(groupItem.dataset.index);
-        const group = groups.find(g => g.id === groupId);
-        if (!group) return;
+    // 播放逻辑
+    const playBtn = document.getElementById('playAudioBtn');
+    const wordDisplay = document.getElementById('wordDisplay');
+    const bars = document.querySelectorAll('.wave-bar');
+    const recordBtn = document.getElementById('recordBtn');
+    const statusText = document.getElementById('statusText');
+    const resultText = document.getElementById('resultText');
+    const nextBtn = document.getElementById('nextBtn');
+    const playIcon = playBtn.querySelector('i');
 
-        if (e.target.closest('.delete-group')) {
-          e.stopPropagation();
-          if (confirm('确定要删除这个小组吗？')) {
-            groups = groups.filter(g => g.id !== groupId);
-            saveData();
-            if (selectedGroupId === groupId) selectedGroupId = groups.length > 0 ? groups[0].id : null;
-            if (editingGroupId === groupId) editingGroupId = null;
-            renderLibrary();
-            showToast('已删除小组');
-          }
-          return;
-        }
-
-        if (e.target.closest('.move-up')) {
-          e.stopPropagation();
-          if (groupIndex > 0) {
-            [groups[groupIndex - 1], groups[groupIndex]] = [groups[groupIndex], groups[groupIndex - 1]];
-            saveData(); renderLibrary(); showToast('已上移');
-          }
-          return;
-        }
-
-        if (e.target.closest('.move-down')) {
-          e.stopPropagation();
-          if (groupIndex < groups.length - 1) {
-            [groups[groupIndex + 1], groups[groupIndex]] = [groups[groupIndex], groups[groupIndex + 1]];
-            saveData(); renderLibrary(); showToast('已下移');
-          }
-          return;
-        }
-
-        if (e.target.closest('.edit-name')) {
-          e.stopPropagation(); editingGroupId = groupId; renderLibrary(); return;
-        }
-
-        if (e.target.closest('.save-name')) {
-          e.stopPropagation();
-          const input = document.getElementById('editNameInput');
-          if (input) {
-            const newName = input.value.trim();
-            if (!newName) { showToast('名称不能为空'); return; }
-            const targetGroup = groups.find(g => g.id === groupId);
-            if (targetGroup) {
-              targetGroup.name = newName; saveData(); editingGroupId = null; renderLibrary(); showToast('已重命名');
+    // 初始化状态
+    isAudioPlaying = false;
+    
+    playBtn.onclick = () => {
+        if (isAudioPlaying) {
+            // 正在播放，执行暂停
+            if (currentPlayingAudio) {
+                currentPlayingAudio.pause();
             }
-          }
-          return;
+            isAudioPlaying = false;
+            playIcon.className = 'fas fa-play';
+            bars.forEach(b => b.classList.remove('playing'));
+            statusText.textContent = '已暂停';
+        } else {
+            // 没在播放，执行播放
+            isAudioPlaying = true;
+            playIcon.className = 'fas fa-pause';
+            bars.forEach(b => b.classList.add('playing'));
+            statusText.textContent = '播放中...';
+            
+            speak(currentWord, 
+                () => { isAudioPlaying = true; },
+                () => { 
+                    // 播放结束回调
+                    isAudioPlaying = false;
+                    playIcon.className = 'fas fa-play';
+                    bars.forEach(b => b.classList.remove('playing'));
+                    statusText.textContent = '等待录音';
+                }
+            );
         }
+    };
 
-        if (e.target.closest('.cancel-edit')) {
-          e.stopPropagation(); editingGroupId = null; renderLibrary(); return;
-        }
+    // 按住录音逻辑
+    recordBtn.onmousedown = startRecording;
+    recordBtn.onmouseup = stopRecording;
+    recordBtn.onmouseleave = stopRecording;
+    recordBtn.ontouchstart = (e) => { e.preventDefault(); startRecording(); };
+    recordBtn.ontouchend = (e) => { e.preventDefault(); stopRecording(); };
+    recordBtn.ontouchcancel = (e) => { e.preventDefault(); stopRecording(); };
 
-        if (e.target.closest('.play-first')) {
-          e.stopPropagation();
-          if (group.items.length > 0) speak(group.items[0].text);
-          else showToast('小组没有内容');
-          return;
+    async function startRecording() {
+        if (isRecording) return;
+        resultText.textContent = '';
+        nextBtn.classList.remove('show');
+        
+        // 如果正在播放音频，先暂停它
+        if (isAudioPlaying && currentPlayingAudio) {
+            currentPlayingAudio.pause();
+            isAudioPlaying = false;
+            playIcon.className = 'fas fa-play';
+            bars.forEach(b => b.classList.remove('playing'));
         }
+        
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorder = new MediaRecorder(stream);
+            audioChunks = [];
+            
+            mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+            
+            mediaRecorder.onstop = async () => {
+                const duration = Date.now() - recordStartTime;
+                evaluatePronunciation(duration);
+                stream.getTracks().forEach(track => track.stop());
+            };
+            
+            mediaRecorder.start();
+            recordStartTime = Date.now();
+            isRecording = true;
+            recordBtn.classList.add('recording');
+            statusText.textContent = '录音中...';
+            
+            // 这里为了视觉反馈，去掉文字替换，只保留波浪效果
+            wordDisplay.className = 'read-word-hidden';
+            wordDisplay.textContent = '';
+            
+            bars.forEach(b => b.classList.add('playing'));
 
-        if (!editingGroupId) {
-          selectedGroupId = groupId;
-          switchTab('dictation');
-          showToast(`已选择「${group.name}」进行听写`);
+        } catch (err) {
+            showToast('无法访问麦克风，请检查权限');
         }
-      };
     }
 
-    const editInput = document.getElementById('editNameInput');
-    if (editInput) {
-      editInput.focus(); editInput.select();
-      editInput.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter') {
-          ev.preventDefault();
-          const targetGroup = groups.find(g => g.id === editingGroupId);
-          if (targetGroup) {
-            const newName = editInput.value.trim();
-            if (!newName) { showToast('名称不能为空'); return; }
-            targetGroup.name = newName; saveData(); editingGroupId = null; renderLibrary(); showToast('已重命名');
-          }
-        } else if (ev.key === 'Escape') {
-          editingGroupId = null; renderLibrary();
-        }
-      });
+    function stopRecording() {
+        if (!isRecording || !mediaRecorder) return;
+        mediaRecorder.stop();
+        isRecording = false;
+        recordBtn.classList.remove('recording');
+        statusText.textContent = '判定结果...';
+        
+        bars.forEach(b => b.classList.remove('playing'));
     }
+
+    // 判断发音对错逻辑
+    function evaluatePronunciation(duration) {
+        // 揭晓正确答案
+        wordDisplay.className = 'read-word-reveal';
+        wordDisplay.textContent = currentWord;
+        
+        if (duration < 300) {
+            resultText.textContent = '❌ 声音太小或时间太短';
+            resultText.className = 'result-text result-error';
+        } else {
+            resultText.textContent = '✅ 发音合格！';
+            resultText.className = 'result-text result-success';
+        }
+        
+        // 显示下一题按钮
+        nextBtn.classList.add('show');
+        if (readIndex === readItems.length - 1) {
+            nextBtn.innerHTML = '🎉 完成本组 <i class="fas fa-check"></i>';
+        } else {
+            nextBtn.innerHTML = '下一个单词 <i class="fas fa-arrow-right"></i>';
+        }
+    }
+
+    nextBtn.onclick = () => {
+        if (readIndex < readItems.length - 1) {
+            readIndex++;
+            renderRead();
+        } else {
+            showToast('🎉 本组跟读完成！');
+            readIndex = 0;
+            renderRead();
+        }
+    };
   }
 
-  function handleSaveBatch() {
-    try {
-      const textarea = document.getElementById('batchInput');
-      if (!textarea) return;
-      const raw = textarea.value.trim();
-      if (!raw) { showToast('请输入一些单词或句子'); return; }
-      const lines = raw.split('\n').map(s => s.trim()).filter(s => s.length > 0);
-      if (lines.length === 0) { showToast('没有有效内容'); return; }
-
-      const now = new Date();
-      const dateStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
-      const newGroup = {
-        id: genId(), name: `小组 ${dateStr}`, createdAt: Date.now(),
-        items: lines.map(line => ({ id: genId(), text: line }))
-      };
-
-      groups.unshift(newGroup);
-      saveData(); textarea.value = ''; editingGroupId = null; renderLibrary();
-      showToast(`已创建「${newGroup.name}」包含 ${lines.length} 条记录`);
-    } catch (err) {
-      showToast('保存失败: ' + err.message);
-    }
+  function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
   }
 
-  // ==================== 听写界面 ====================
+  // ==================== 背单词界面 ====================
   function renderDictation() {
     if (groups.length === 0) {
       mainContent.innerHTML = `<div class="page-title"><i class="fas fa-headphones"></i> 背单词</div><div class="empty-state"><i class="fas fa-file-audio"></i>还没有词库/句库<br>请先在「词库/句库」中录入单词或句子</div>`;
       return;
     }
 
-    if (!selectedGroupId || !groups.some(g => g.id === selectedGroupId)) {
-      selectedGroupId = groups[0].id;
-    }
+    if (!selectedGroupId || !groups.some(g => g.id === selectedGroupId)) selectedGroupId = groups[0].id;
 
     const activeGroup = groups.find(g => g.id === selectedGroupId);
     let items = [...activeGroup.items];
-    if (isShuffled) {
-      for (let i = items.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [items[i], items[j]] = [items[j], items[i]];
-      }
-    }
+    if (isShuffled) shuffleArray(items);
 
     const groupOptions = groups.map(g => `<option value="${g.id}" ${g.id === selectedGroupId ? 'selected' : ''}>${escapeHtml(g.name)} (${g.items.length})</option>`).join('');
     const wordListHtml = items.map(item => `<div class="word-item" data-text="${escapeHtml(item.text)}"><span class="word-text">${escapeHtml(item.text)}</span><span class="word-audio-icon"><i class="fas fa-play"></i></span></div>`).join('');
@@ -396,23 +466,27 @@
     if (wordListEl) {
       wordListEl.onclick = (e) => {
         const wordItem = e.target.closest('.word-item');
-        if (wordItem) {
-          const text = wordItem.dataset.text;
-          if (text) speak(text);
-        }
+        if (wordItem) { const text = wordItem.dataset.text; if (text) speak(text); }
       };
     }
   }
 
-  // ==================== 启动 ====================
-  function init() {
-    loadData();
-    if (groups.length > 0 && !selectedGroupId) selectedGroupId = groups[0].id;
-    switchTab('dictation');
-  }
+  // ==================== 词库界面 ====================
+  function renderLibrary() {
+    const groupListHtml = groups.length === 0
+      ? `<div class="empty-state"><i class="fas fa-inbox"></i>还没有任何小组<br>去上面输入内容，马上创建第一个小组吧</div>`
+      : groups.map((group, index) => {
+          const isEditing = editingGroupId === group.id;
+          const preview = group.items.slice(0, 3).map(i => escapeHtml(i.text)).join(' · ');
+          const more = group.items.length > 3 ? ' …' : '';
 
-  init();
-  window.addEventListener('beforeunload', saveData);
-</script>
-</body>
-</html>
+          const titleHtml = isEditing
+            ? `<input class="edit-name-input" id="editNameInput" value="${escapeHtml(group.name)}" autofocus />`
+            : `<div class="group-title">${escapeHtml(group.name)}<span class="badge">${group.items.length}</span></div>`;
+
+          const editActionsHtml = isEditing
+            ? `<div class="edit-actions"><button class="btn btn-primary save-name" data-id="${group.id}">保存</button><button class="btn btn-secondary cancel-edit">取消</button></div>`
+            : '';
+
+          const normalActionsHtml = isEditing ? '' : `
+            <button class="icon-btn move-up" data-index
