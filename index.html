@@ -46,14 +46,8 @@
     .dictation-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .dictation-header h3 { font-size: 18px; font-weight: 600; color: #1e293b; }
     
-    .word-item { 
-        display: flex; align-items: center; padding: 12px 14px; border-radius: 16px; 
-        background: #fafcff; border: 1px solid #eef2f6; margin-bottom: 8px; 
-        transition: background 0.15s; cursor: pointer; 
-    }
-    .word-item:active { 
-        background: #eef2f6; /* 点击反馈仅改变背景色 */
-    }
+    .word-item { display: flex; align-items: center; padding: 12px 14px; border-radius: 16px; background: #fafcff; border: 1px solid #eef2f6; margin-bottom: 8px; transition: background 0.15s; cursor: pointer; }
+    .word-item:active { background: #eef2f6; }
     .word-text { flex: 1; font-size: 17px; font-weight: 500; color: #1e293b; word-break: break-word; }
     .word-audio-icon { width: 36px; height: 36px; border-radius: 50%; background: #eef2ff; display: flex; align-items: center; justify-content: center; color: #4f46e5; font-size: 18px; margin-left: 8px; flex-shrink: 0; }
     
@@ -66,14 +60,12 @@
     .toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 22px; border-radius: 40px; font-size: 14px; font-weight: 500; box-shadow: 0 8px 20px rgba(0,0,0,0.15); z-index: 1000; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
 
     /* 读单词专属样式 */
-    .read-card { display: flex; flex-direction: column; align-items: center; padding: 20px; } /* 去掉 min-height，防撑开 */
-    
+    .read-card { display: flex; flex-direction: column; align-items: center; padding: 20px; }
     .progress-container { width: 100%; margin-bottom: 10px; }
     .progress-header { display: flex; justify-content: space-between; color: #64748b; font-size: 14px; margin-bottom: 8px; font-weight: 500; }
     .progress-bar-bg { width: 100%; height: 8px; background: #e2e8f0; border-radius: 10px; overflow: hidden; }
     .progress-bar-fill { height: 100%; background: #4f46e5; border-radius: 10px; transition: width 0.3s ease; }
     
-    /* 紧凑排版 */
     .read-word-reveal { font-size: 40px; font-weight: 800; color: #1e293b; margin: 15px 0 25px 0; letter-spacing: 1px; }
     
     .action-row { display: flex; align-items: center; justify-content: center; gap: 50px; width: 100%; margin-bottom: 20px; }
@@ -81,27 +73,15 @@
     .play-btn-circle { width: 64px; height: 64px; border-radius: 50%; background: #4f46e5; color: white; border: none; display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer; box-shadow: 0 6px 15px rgba(79, 70, 229, 0.3); transition: 0.2s; }
     .play-btn-circle:active { transform: scale(0.95); background: #4338ca; }
     
-    .record-btn-circle { 
-        width: 64px; height: 64px; border-radius: 50%; background: #ef4444; color: white; 
-        border: 4px solid #fee2e2; display: flex; align-items: center; justify-content: center; 
-        font-size: 26px; cursor: pointer; transition: all 0.2s; user-select: none; -webkit-user-select: none; 
-        touch-action: none; outline: none; 
-    }
-    .record-btn-circle:active, .record-btn-circle.recording { 
-        background: #dc2626; border-color: #fca5a5; 
-        box-shadow: 0 0 0 10px rgba(239, 68, 68, 0.2); 
-    }
-    .record-btn-circle.recording { 
-        animation: pulse 1.5s infinite; 
-    }
+    .record-btn-circle { width: 64px; height: 64px; border-radius: 50%; background: #ef4444; color: white; border: 4px solid #fee2e2; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; transition: all 0.2s; user-select: none; -webkit-user-select: none; touch-action: none; outline: none; }
+    .record-btn-circle:active, .record-btn-circle.recording { background: #dc2626; border-color: #fca5a5; box-shadow: 0 0 0 10px rgba(239, 68, 68, 0.2); }
+    .record-btn-circle.recording { animation: pulse 1.5s infinite; }
     
     .record-icon-stop { width: 22px; height: 22px; background-color: white; border-radius: 6px; }
-    
     @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
     
-    /* 底部结果与按钮 */
     .result-box { text-align: center; width: 100%; }
-    .result-text { font-size: 16px; font-weight: bold; height: 22px; margin-bottom: 10px; }
+    .result-text { font-size: 16px; font-weight: bold; min-height: 22px; margin-bottom: 10px; line-height: 1.4; }
     .result-success { color: #10b981; }
     .result-error { color: #ef4444; }
     
@@ -147,14 +127,13 @@
   // 录音状态
   let mediaRecorder = null;
   let audioChunks = [];
-  let recordStartTime = 0;
   let isRecording = false;
 
   // ==================== 工具函数 ====================
   function genId() { return Date.now() + '-' + Math.random().toString(36).substr(2, 9); }
   function escapeHtml(unsafe) { return unsafe ? String(unsafe).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;") : ''; }
 
-  // 语音播放（通过腾讯云）
+  // 语音播放
   async function speak(text, onStart, onEnd) {
     if (!text) return;
     if (currentPlayingAudio) { currentPlayingAudio.pause(); currentPlayingAudio = null; }
@@ -163,7 +142,7 @@
       const response = await fetch(TENCENT_TTS_URL, { 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: text })
+        body: JSON.stringify({ action: 'tts', text: text }) // 👈 加上 action: 'tts'
       });
       
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
@@ -347,17 +326,17 @@
             mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
             
             mediaRecorder.onstop = async () => {
-                const duration = Date.now() - recordStartTime;
-                evaluatePronunciation(duration);
+                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                evaluatePronunciation(audioBlob);
                 stream.getTracks().forEach(track => track.stop());
             };
             
             mediaRecorder.start();
-            recordStartTime = Date.now();
             isRecording = true;
             recordBtn.classList.add('recording');
-            // 录音状态：显示圆角正方形
             recordBtn.innerHTML = '<div class="record-icon-stop"></div>';
+            resultText.textContent = '正在录音...';
+            resultText.className = 'result-text';
 
         } catch (err) {
             showToast('无法访问麦克风，请检查权限');
@@ -369,25 +348,55 @@
         mediaRecorder.stop();
         isRecording = false;
         recordBtn.classList.remove('recording');
-        // 恢复状态：显示麦克风图标
         recordBtn.innerHTML = '<i class="fas fa-microphone"></i>';
     }
 
-    function evaluatePronunciation(duration) {
-        if (duration < 300) {
-            resultText.textContent = '❌ 声音太小或时间太短';
-            resultText.className = 'result-text result-error';
-        } else {
-            resultText.textContent = '✅ 发音合格！';
-            resultText.className = 'result-text result-success';
-        }
+    async function evaluatePronunciation(audioBlob) {
+        resultText.textContent = '正在评测中...';
+        resultText.className = 'result-text';
         
-        nextBtn.classList.add('show');
-        if (readIndex === readItems.length - 1) {
-            nextBtn.innerHTML = '🎉 完成本组 <i class="fas fa-check"></i>';
-        } else {
-            nextBtn.innerHTML = '下一个单词 <i class="fas fa-arrow-right"></i>';
-        }
+        const reader = new FileReader();
+        reader.readAsDataURL(audioBlob); 
+        reader.onloadend = async () => {
+            const base64data = reader.result.split(',')[1]; 
+            
+            try {
+                const response = await fetch(TENCENT_TTS_URL, { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        action: 'soe', 
+                        text: currentWord, 
+                        audioBase64: base64data 
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.pronAccuracy !== undefined) {
+                    if (result.isPass) {
+                        resultText.textContent = `✅ 发音合格！(得分: ${result.pronAccuracy})`;
+                        resultText.className = 'result-text result-success';
+                    } else {
+                        resultText.textContent = `❌ 发音不太标准哦 (得分: ${result.pronAccuracy})`;
+                        resultText.className = 'result-text result-error';
+                    }
+                    
+                    nextBtn.classList.add('show');
+                    if (readIndex === readItems.length - 1) {
+                        nextBtn.innerHTML = '🎉 完成本组 <i class="fas fa-check"></i>';
+                    } else {
+                        nextBtn.innerHTML = '下一个单词 <i class="fas fa-arrow-right"></i>';
+                    }
+                } else {
+                    resultText.textContent = '评测失败，请重试';
+                    resultText.className = 'result-text result-error';
+                }
+            } catch (err) {
+                resultText.textContent = '网络错误';
+                resultText.className = 'result-text result-error';
+            }
+        };
     }
 
     nextBtn.onclick = () => {
