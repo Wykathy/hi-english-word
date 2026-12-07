@@ -52,7 +52,7 @@
         transition: background 0.15s; cursor: pointer; 
     }
     .word-item:active { 
-        background: #f1f5f9; /* 只改变背景色，取消缩放和多出来的边框 */
+        background: #eef2f6; /* 点击反馈仅改变背景色，不再缩放导致多出边框 */
     }
     .word-text { flex: 1; font-size: 17px; font-weight: 500; color: #1e293b; word-break: break-word; }
     .word-audio-icon { width: 36px; height: 36px; border-radius: 50%; background: #eef2ff; display: flex; align-items: center; justify-content: center; color: #4f46e5; font-size: 18px; margin-left: 8px; flex-shrink: 0; }
@@ -66,17 +66,18 @@
     .toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 22px; border-radius: 40px; font-size: 14px; font-weight: 500; box-shadow: 0 8px 20px rgba(0,0,0,0.15); z-index: 1000; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
 
     /* 读单词专属样式 */
-    .read-card { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px 20px; min-height: 350px; }
-    .read-word-reveal { font-size: 42px; font-weight: 800; color: #1e293b; margin: 30px 0 40px 0; letter-spacing: 1px; }
+    .read-card { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px 20px; min-height: 380px; }
     
-    /* 进度条样式 */
-    .progress-container { width: 100%; margin-bottom: 10px; }
+    .progress-container { width: 100%; margin-bottom: 20px; }
     .progress-header { display: flex; justify-content: space-between; color: #64748b; font-size: 14px; margin-bottom: 8px; font-weight: 500; }
     .progress-bar-bg { width: 100%; height: 8px; background: #e2e8f0; border-radius: 10px; overflow: hidden; }
     .progress-bar-fill { height: 100%; background: #4f46e5; border-radius: 10px; transition: width 0.3s ease; }
     
-    /* 按钮区域排版 */
-    .action-row { display: flex; align-items: center; justify-content: center; gap: 60px; width: 100%; margin-top: 10px; }
+    /* 单词展示间距加大 */
+    .read-word-reveal { font-size: 42px; font-weight: 800; color: #1e293b; margin: 30px 0 50px 0; letter-spacing: 1px; }
+    
+    /* 听读按钮行 */
+    .action-row { display: flex; align-items: center; justify-content: center; gap: 60px; width: 100%; margin-bottom: 30px; }
     
     .play-btn-circle { width: 70px; height: 70px; border-radius: 50%; background: #4f46e5; color: white; border: none; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; box-shadow: 0 6px 15px rgba(79, 70, 229, 0.3); transition: 0.2s; }
     .play-btn-circle:active { transform: scale(0.95); background: #4338ca; }
@@ -100,17 +101,18 @@
         width: 24px;
         height: 24px;
         background-color: white;
-        border-radius: 6px; /* 圆角正方形 */
+        border-radius: 6px;
     }
     
     @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
     
-    .result-box { margin-top: 20px; text-align: center; width: 100%; }
-    .result-text { font-size: 18px; font-weight: bold; height: 24px; margin-bottom: 10px; }
+    /* 底部结果与下一个按钮区域，留出足够的呼吸感 */
+    .result-box { margin-top: auto; text-align: center; width: 100%; }
+    .result-text { font-size: 18px; font-weight: bold; height: 24px; margin-bottom: 15px; }
     .result-success { color: #10b981; }
     .result-error { color: #ef4444; }
     
-    .next-btn { display: none; width: 100%; padding: 12px; background: #4f46e5; color: white; border: none; border-radius: 30px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+    .next-btn { display: none; width: 100%; padding: 14px; background: #4f46e5; color: white; border: none; border-radius: 30px; font-size: 16px; font-weight: 600; cursor: pointer; }
     .next-btn.show { display: block; }
   </style>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -281,7 +283,6 @@
 
         <div class="read-word-reveal" id="wordDisplay">${escapeHtml(currentWord)}</div>
         
-        <!-- 极简操作区 -->
         <div class="action-row">
             <button class="play-btn-circle" id="playAudioBtn"><i class="fas fa-play"></i></button>
             <button class="record-btn-circle" id="recordBtn"><i class="fas fa-microphone"></i></button>
