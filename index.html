@@ -58,28 +58,36 @@
 
     /* 读单词专属样式 */
     .read-card { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px 20px; min-height: 350px; }
-    .read-word-hidden { font-size: 20px; color: #cbd5e1; font-weight: 600; margin-bottom: 20px; height: 40px; letter-spacing: 2px; }
-    .read-word-reveal { font-size: 38px; font-weight: 800; color: #1e293b; margin-bottom: 20px; letter-spacing: 1px; animation: fadeIn 0.3s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .read-word-reveal { font-size: 38px; font-weight: 800; color: #1e293b; margin-bottom: 20px; letter-spacing: 1px; }
     
-    .wave-container { height: 60px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 30px; }
-    .wave-bar { width: 6px; height: 10px; background: #c7d2fe; border-radius: 3px; transition: height 0.1s ease; }
+    /* 进度条样式 */
+    .progress-container { width: 100%; margin-bottom: 20px; }
+    .progress-header { display: flex; justify-content: space-between; color: #64748b; font-size: 14px; margin-bottom: 8px; font-weight: 500; }
+    .progress-bar-bg { width: 100%; height: 8px; background: #e2e8f0; border-radius: 10px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: #4f46e5; border-radius: 10px; transition: width 0.3s ease; }
+    
+    /* 听和读放在一行 */
+    .action-row { display: flex; align-items: center; justify-content: center; gap: 40px; width: 100%; margin-top: 10px; }
+    
+    /* 缩小30%的播放按钮和波浪 */
+    .wave-container { height: 40px; width: 100px; display: flex; align-items: center; justify-content: center; gap: 3px; margin-bottom: 15px; }
+    .wave-bar { width: 4px; height: 8px; background: #c7d2fe; border-radius: 3px; transition: height 0.1s ease; }
     .wave-bar.playing { animation: wave 1s infinite alternate; }
     .wave-bar.playing:nth-child(even) { animation-duration: 0.8s; background: #818cf8; }
     .wave-bar.playing:nth-child(odd) { animation-duration: 1.2s; background: #4f46e5; }
     .wave-bar.playing:nth-child(3n) { animation-duration: 0.9s; }
-    @keyframes wave { 0% { height: 10px; } 100% { height: 50px; } }
+    @keyframes wave { 0% { height: 8px; } 100% { height: 35px; } }
     
-    .play-btn-circle { width: 80px; height: 80px; border-radius: 50%; background: #4f46e5; color: white; border: none; display: flex; align-items: center; justify-content: center; font-size: 32px; cursor: pointer; box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4); transition: 0.2s; margin-bottom: 30px; }
+    .play-btn-circle { width: 56px; height: 56px; border-radius: 50%; background: #4f46e5; color: white; border: none; display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; box-shadow: 0 6px 15px rgba(79, 70, 229, 0.3); transition: 0.2s; }
     .play-btn-circle:active { transform: scale(0.95); background: #4338ca; }
     
-    .record-btn-container { margin-top: 10px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .record-btn-circle { width: 80px; height: 80px; border-radius: 50%; background: #ef4444; color: white; border: 4px solid #fee2e2; display: flex; align-items: center; justify-content: center; font-size: 30px; cursor: pointer; transition: 0.2s; user-select: none; -webkit-user-select: none; touch-action: none; }
-    .record-btn-circle:active, .record-btn-circle.recording { transform: scale(0.95); background: #dc2626; border-color: #fca5a5; box-shadow: 0 0 0 10px rgba(239, 68, 68, 0.2); }
+    .record-btn-wrapper { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .record-btn-circle { width: 64px; height: 64px; border-radius: 50%; background: #ef4444; color: white; border: 3px solid #fee2e2; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; transition: 0.2s; user-select: none; -webkit-user-select: none; touch-action: none; }
+    .record-btn-circle:active, .record-btn-circle.recording { transform: scale(0.95); background: #dc2626; border-color: #fca5a5; box-shadow: 0 0 0 8px rgba(239, 68, 68, 0.2); }
     .record-btn-circle.recording { animation: pulse 1.5s infinite; }
-    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
     
-    .result-box { margin-top: 20px; text-align: center; width: 100%; }
+    .result-box { margin-top: 30px; text-align: center; width: 100%; }
     .result-text { font-size: 18px; font-weight: bold; height: 24px; margin-bottom: 10px; }
     .result-success { color: #10b981; }
     .result-error { color: #ef4444; }
@@ -197,7 +205,6 @@
     render();
   }
 
-  // 修复：确保点击事件能被绑定
   navDictation.onclick = () => switchTab('dictation');
   navRead.onclick = () => switchTab('read');
   navLibrary.onclick = () => switchTab('library');
@@ -232,6 +239,9 @@
 
     if (readIndex >= readItems.length) readIndex = 0;
     const currentWord = readItems[readIndex].text;
+    
+    // 计算进度百分比
+    const progressPercent = ((readIndex + 1) / readItems.length) * 100;
 
     const groupOptions = groups.map(g => `<option value="${g.id}" ${g.id === selectedGroupId ? 'selected' : ''}>${escapeHtml(g.name)} (${g.items.length})</option>`).join('');
 
@@ -249,22 +259,31 @@
       </div>
 
       <div class="dictation-card read-card">
-        <div style="width:100%; display:flex; justify-content:space-between; color:#94a3b8; font-size:14px; margin-bottom: 20px;">
-            <span>进度: ${readIndex + 1} / ${readItems.length}</span>
-            <span id="statusText">请先听音，再跟读</span>
+        <!-- 进度条区域 -->
+        <div class="progress-container">
+            <div class="progress-header">
+                <span>进度: ${readIndex + 1} / ${readItems.length}</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" style="width: ${progressPercent}%;"></div>
+            </div>
         </div>
 
-        <div class="read-word-hidden" id="wordDisplay"></div>
+        <!-- 默认直接展示单词 -->
+        <div class="read-word-reveal" id="wordDisplay">${escapeHtml(currentWord)}</div>
         
-        <div class="wave-container" id="waveContainer">
-            ${waveBarsHtml}
-        </div>
-
-        <button class="play-btn-circle" id="playAudioBtn"><i class="fas fa-play"></i></button>
-
-        <div class="record-btn-container">
-            <button class="record-btn-circle" id="recordBtn"><i class="fas fa-microphone"></i></button>
-            <div class="text-muted">按住复述</div>
+        <!-- 听和读放在一行 -->
+        <div class="action-row">
+            <div class="record-btn-wrapper">
+                <div class="wave-container" id="waveContainer">
+                    ${waveBarsHtml}
+                </div>
+                <button class="play-btn-circle" id="playAudioBtn"><i class="fas fa-play"></i></button>
+            </div>
+            <div class="record-btn-wrapper">
+                <div class="text-muted" style="height: 40px; display: flex; align-items: center;">按住复述</div>
+                <button class="record-btn-circle" id="recordBtn"><i class="fas fa-microphone"></i></button>
+            </div>
         </div>
         
         <div class="result-box">
@@ -282,10 +301,8 @@
     };
 
     const playBtn = document.getElementById('playAudioBtn');
-    const wordDisplay = document.getElementById('wordDisplay');
     const bars = document.querySelectorAll('.wave-bar');
     const recordBtn = document.getElementById('recordBtn');
-    const statusText = document.getElementById('statusText');
     const resultText = document.getElementById('resultText');
     const nextBtn = document.getElementById('nextBtn');
     const playIcon = playBtn.querySelector('i');
@@ -298,12 +315,10 @@
             isAudioPlaying = false;
             playIcon.className = 'fas fa-play';
             bars.forEach(b => b.classList.remove('playing'));
-            statusText.textContent = '已暂停';
         } else {
             isAudioPlaying = true;
             playIcon.className = 'fas fa-pause';
             bars.forEach(b => b.classList.add('playing'));
-            statusText.textContent = '播放中...';
             
             speak(currentWord, 
                 () => { isAudioPlaying = true; },
@@ -311,7 +326,6 @@
                     isAudioPlaying = false;
                     playIcon.className = 'fas fa-play';
                     bars.forEach(b => b.classList.remove('playing'));
-                    statusText.textContent = '等待录音';
                 }
             );
         }
@@ -353,10 +367,6 @@
             recordStartTime = Date.now();
             isRecording = true;
             recordBtn.classList.add('recording');
-            statusText.textContent = '录音中...';
-            
-            wordDisplay.className = 'read-word-hidden';
-            wordDisplay.textContent = '';
             
             bars.forEach(b => b.classList.add('playing'));
 
@@ -370,14 +380,11 @@
         mediaRecorder.stop();
         isRecording = false;
         recordBtn.classList.remove('recording');
-        statusText.textContent = '判定结果...';
+        
         bars.forEach(b => b.classList.remove('playing'));
     }
 
     function evaluatePronunciation(duration) {
-        wordDisplay.className = 'read-word-reveal';
-        wordDisplay.textContent = currentWord;
-        
         if (duration < 300) {
             resultText.textContent = '❌ 声音太小或时间太短';
             resultText.className = 'result-text result-error';
