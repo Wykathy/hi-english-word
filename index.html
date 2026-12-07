@@ -108,10 +108,10 @@
 
 <script>
   // ==================== 核心配置 ====================
-  // 填入你第一个云函数（TTS）的 URL
+  // TTS 语音合成云函数 URL
   const TTS_URL = 'https://1548231477-25c3dnboib.ap-guangzhou.tencentscf.com'; 
   
-  // 填入你刚刚新建的第二个云函数（SOE评测）的 URL
+  // SOE 发音评测云函数 URL
   const SOE_URL = 'https://1548231477-k4aksbj73p.ap-guangzhou.tencentscf.com'; 
 
   // ==================== 状态 ====================
@@ -525,4 +525,112 @@
     const groupListEl = document.getElementById('groupList');
     if (groupListEl) {
       groupListEl.onclick = function(e) {
-        const groupItem = e.target.cl
+        const groupItem = e.target.closest('.group-item');
+        if (!groupItem) return;
+        const groupId = groupItem.dataset.groupId;
+        const groupIndex = parseInt(groupItem.dataset.index);
+        const group = groups.find(g => g.id === groupId);
+        if (!group) return;
+
+        if (e.target.closest('.delete-group')) {
+          e.stopPropagation();
+          if (confirm('确定要删除这个小组吗？')) {
+            groups = groups.filter(g => g.id !== groupId);
+            saveData();
+            if (selectedGroupId === groupId) selectedGroupId = groups.length > 0 ? groups[0].id : null;
+            if (editingGroupId === groupId) editingGroupId = null;
+            renderLibrary(); showToast('已删除小组');
+          }
+          return;
+        }
+        if (e.target.closest('.move-up')) {
+          e.stopPropagation();
+          if (groupIndex > 0) {
+            [groups[groupIndex - 1], groups[groupIndex]] = [groups[groupIndex], groups[groupIndex - 1]];
+            saveData(); renderLibrary(); showToast('已上移');
+          }
+          return;
+        }
+        if (e.target.closest('.move-down')) {
+          e.stopPropagation();
+          if (groupIndex < groups.length - 1) {
+            [groups[groupIndex + 1], groups[groupIndex]] = [groups[groupIndex], groups[groupIndex + 1]];
+            saveData(); renderLibrary(); showToast('已下移');
+          }
+          return;
+        }
+        if (e.target.closest('.edit-name')) { e.stopPropagation(); editingGroupId = groupId; renderLibrary(); return; }
+        if (e.target.closest('.save-name')) {
+          e.stopPropagation();
+          const input = document.getElementById('editNameInput');
+          if (input) {
+            const newName = input.value.trim();
+            if (!newName) { showToast('名称不能为空'); return; }
+            const targetGroup = groups.find(g => g.id === groupId);
+            if (targetGroup) { targetGroup.name = newName; saveData(); editingGroupId = null; renderLibrary(); showToast('已重命名'); }
+          }
+          return;
+        }
+        if (e.target.closest('.cancel-edit')) { e.stopPropagation(); editingGroupId = null; renderLibrary(); return; }
+        if (e.target.closest('.play-first')) {
+          e.stopPropagation();
+          if (group.items.length > 0) speak(group.items[0].text); else showToast('小组没有内容');
+          return;
+        }
+        if (!editingGroupId) {
+          selectedGroupId = groupId; switchTab('dictation'); showToast(`已选择「${group.name}」进行听写`);
+        }
+      };
+    }
+
+    const editInput = document.getElementById('editNameInput');
+    if (editInput) {
+      editInput.focus(); editInput.select();
+      editInput.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          const targetGroup = groups.find(g => g.id === editingGroupId);
+          if (targetGroup) {
+            const newName = editInput.value.trim();
+            if (!newName) { showToast('名称不能为空'); return; }
+            targetGroup.name = newName; saveData(); editingGroupId = null; renderLibrary(); showToast('已重命名');
+          }
+        } else if (ev.key === 'Escape') { editingGroupId = null; renderLibrary(); }
+      });
+    }
+  }
+
+  function handleSaveBatch() {
+    try {
+      const textarea = document.getElementById('batchInput');
+      if (!textarea) return;
+      const raw = textarea.value.trim();
+      if (!raw) { showToast('请输入一些单词或句子'); return; }
+      const lines = raw.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+      if (lines.length === 0) { showToast('没有有效内容'); return; }
+
+      const now = new Date();
+      const dateStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+      const newGroup = {
+        id: genId(), name: `小组 ${dateStr}`, createdAt: Date.now(),
+        items: lines.map(line => ({ id: genId(), text: line }))
+      };
+
+      groups.unshift(newGroup);
+      saveData(); textarea.value = ''; editingGroupId = null; renderLibrary();
+      showToast(`已创建「${newGroup.name}」包含 ${lines.length} 条记录`);
+    } catch (err) { showToast('保存失败: ' + err.message); }
+  }
+
+  // ==================== 启动 ====================
+  function init() {
+    loadData();
+    if (groups.length > 0 && !selectedGroupId) selectedGroupId = groups[0].id;
+    switchTab('dictation');
+  }
+
+  init();
+  window.addEventListener('beforeunload', saveData);
+</script>
+</body>
+</html>
