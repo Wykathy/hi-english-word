@@ -41,13 +41,22 @@
     .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; background: transparent; border: none; padding: 6px 0; font-size: 12px; font-weight: 500; color: #94a3b8; cursor: pointer; transition: 0.15s; }
     .nav-item i { font-size: 22px; margin-bottom: 2px; }
     .nav-item.active { color: #4f46e5; }
+    
     .dictation-card { background: #ffffff; border-radius: 24px; padding: 20px; border: 1px solid #eef2f6; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.02); margin-top: 6px; }
     .dictation-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .dictation-header h3 { font-size: 18px; font-weight: 600; color: #1e293b; }
-    .word-item { display: flex; align-items: center; padding: 12px 14px; border-radius: 16px; background: #fafcff; border: 1px solid #eef2f6; margin-bottom: 8px; transition: 0.15s; cursor: pointer; }
-    .word-item:active { background: #f1f5f9; transform: scale(0.99); }
+    
+    .word-item { 
+        display: flex; align-items: center; padding: 12px 14px; border-radius: 16px; 
+        background: #fafcff; border: 1px solid #eef2f6; margin-bottom: 8px; 
+        transition: background 0.15s; cursor: pointer; 
+    }
+    .word-item:active { 
+        background: #f1f5f9; /* 只改变背景色，取消缩放和多出来的边框 */
+    }
     .word-text { flex: 1; font-size: 17px; font-weight: 500; color: #1e293b; word-break: break-word; }
     .word-audio-icon { width: 36px; height: 36px; border-radius: 50%; background: #eef2ff; display: flex; align-items: center; justify-content: center; color: #4f46e5; font-size: 18px; margin-left: 8px; flex-shrink: 0; }
+    
     .empty-state { text-align: center; padding: 40px 20px; color: #94a3b8; font-size: 15px; line-height: 1.6; }
     .empty-state i { font-size: 42px; margin-bottom: 12px; display: block; color: #cbd5e1; }
     .hidden { display: none !important; }
@@ -58,7 +67,7 @@
 
     /* 读单词专属样式 */
     .read-card { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px 20px; min-height: 350px; }
-    .read-word-reveal { font-size: 42px; font-weight: 800; color: #1e293b; margin: 30px 0 50px 0; letter-spacing: 1px; }
+    .read-word-reveal { font-size: 42px; font-weight: 800; color: #1e293b; margin: 30px 0 40px 0; letter-spacing: 1px; }
     
     /* 进度条样式 */
     .progress-container { width: 100%; margin-bottom: 10px; }
@@ -72,17 +81,36 @@
     .play-btn-circle { width: 70px; height: 70px; border-radius: 50%; background: #4f46e5; color: white; border: none; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; box-shadow: 0 6px 15px rgba(79, 70, 229, 0.3); transition: 0.2s; }
     .play-btn-circle:active { transform: scale(0.95); background: #4338ca; }
     
-    .record-btn-circle { width: 70px; height: 70px; border-radius: 50%; background: #ef4444; color: white; border: 4px solid #fee2e2; display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; transition: 0.2s; user-select: none; -webkit-user-select: none; touch-action: none; outline: none; }
-    .record-btn-circle:active, .record-btn-circle.recording { transform: scale(0.95); background: #dc2626; border-color: #fca5a5; box-shadow: 0 0 0 10px rgba(239, 68, 68, 0.2); }
-    .record-btn-circle.recording { animation: pulse 1.5s infinite; }
+    .record-btn-circle { 
+        width: 70px; height: 70px; border-radius: 50%; background: #ef4444; color: white; 
+        border: 4px solid #fee2e2; display: flex; align-items: center; justify-content: center; 
+        font-size: 28px; cursor: pointer; transition: all 0.2s; user-select: none; -webkit-user-select: none; 
+        touch-action: none; outline: none; 
+    }
+    .record-btn-circle:active, .record-btn-circle.recording { 
+        background: #dc2626; border-color: #fca5a5; 
+        box-shadow: 0 0 0 10px rgba(239, 68, 68, 0.2); 
+    }
+    .record-btn-circle.recording { 
+        animation: pulse 1.5s infinite; 
+    }
+    
+    /* 录音中的图标：圆角正方形 */
+    .record-icon-stop {
+        width: 24px;
+        height: 24px;
+        background-color: white;
+        border-radius: 6px; /* 圆角正方形 */
+    }
+    
     @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
     
-    .result-box { margin-top: 40px; text-align: center; width: 100%; }
+    .result-box { margin-top: 20px; text-align: center; width: 100%; }
     .result-text { font-size: 18px; font-weight: bold; height: 24px; margin-bottom: 10px; }
     .result-success { color: #10b981; }
     .result-error { color: #ef4444; }
     
-    .next-btn { display: none; width: 100%; padding: 14px; background: #4f46e5; color: white; border: none; border-radius: 30px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+    .next-btn { display: none; width: 100%; padding: 12px; background: #4f46e5; color: white; border: none; border-radius: 30px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 10px; }
     .next-btn.show { display: block; }
   </style>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -334,6 +362,8 @@
             recordStartTime = Date.now();
             isRecording = true;
             recordBtn.classList.add('recording');
+            // 录音状态：显示圆角正方形
+            recordBtn.innerHTML = '<div class="record-icon-stop"></div>';
 
         } catch (err) {
             showToast('无法访问麦克风，请检查权限');
@@ -345,6 +375,8 @@
         mediaRecorder.stop();
         isRecording = false;
         recordBtn.classList.remove('recording');
+        // 恢复状态：显示麦克风图标
+        recordBtn.innerHTML = '<i class="fas fa-microphone"></i>';
     }
 
     function evaluatePronunciation(duration) {
