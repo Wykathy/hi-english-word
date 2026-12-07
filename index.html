@@ -149,7 +149,6 @@
       
       const result = await response.json();
       if (result.audioBase64) {
-        // 换回 mp3
         const audioSrc = 'data:audio/mp3;base64,' + result.audioBase64;
         const audio = new Audio(audioSrc);
         currentPlayingAudio = audio;
@@ -198,6 +197,7 @@
     render();
   }
 
+  // 修复：确保点击事件能被绑定
   navDictation.onclick = () => switchTab('dictation');
   navRead.onclick = () => switchTab('read');
   navLibrary.onclick = () => switchTab('library');
@@ -208,7 +208,7 @@
     else renderDictation();
   }
 
-  // ==================== 读单词界面（盲听跟读模式） ====================
+  // ==================== 读单词界面 ====================
   function renderRead() {
     if (groups.length === 0) {
       mainContent.innerHTML = `<div class="page-title"><i class="fas fa-microphone"></i> 读单词</div><div class="empty-state"><i class="fas fa-file-audio"></i>还没有词库/句库<br>请先在「词库/句库」中录入</div>`;
@@ -254,7 +254,6 @@
             <span id="statusText">请先听音，再跟读</span>
         </div>
 
-        <!-- 盲听时完全隐藏文字，高度占位保持布局 -->
         <div class="read-word-hidden" id="wordDisplay"></div>
         
         <div class="wave-container" id="waveContainer">
@@ -282,7 +281,6 @@
         readIndex = 0; renderRead();
     };
 
-    // 播放逻辑
     const playBtn = document.getElementById('playAudioBtn');
     const wordDisplay = document.getElementById('wordDisplay');
     const bars = document.querySelectorAll('.wave-bar');
@@ -292,21 +290,16 @@
     const nextBtn = document.getElementById('nextBtn');
     const playIcon = playBtn.querySelector('i');
 
-    // 初始化状态
     isAudioPlaying = false;
     
     playBtn.onclick = () => {
         if (isAudioPlaying) {
-            // 正在播放，执行暂停
-            if (currentPlayingAudio) {
-                currentPlayingAudio.pause();
-            }
+            if (currentPlayingAudio) currentPlayingAudio.pause();
             isAudioPlaying = false;
             playIcon.className = 'fas fa-play';
             bars.forEach(b => b.classList.remove('playing'));
             statusText.textContent = '已暂停';
         } else {
-            // 没在播放，执行播放
             isAudioPlaying = true;
             playIcon.className = 'fas fa-pause';
             bars.forEach(b => b.classList.add('playing'));
@@ -315,7 +308,6 @@
             speak(currentWord, 
                 () => { isAudioPlaying = true; },
                 () => { 
-                    // 播放结束回调
                     isAudioPlaying = false;
                     playIcon.className = 'fas fa-play';
                     bars.forEach(b => b.classList.remove('playing'));
@@ -325,7 +317,6 @@
         }
     };
 
-    // 按住录音逻辑
     recordBtn.onmousedown = startRecording;
     recordBtn.onmouseup = stopRecording;
     recordBtn.onmouseleave = stopRecording;
@@ -338,7 +329,6 @@
         resultText.textContent = '';
         nextBtn.classList.remove('show');
         
-        // 如果正在播放音频，先暂停它
         if (isAudioPlaying && currentPlayingAudio) {
             currentPlayingAudio.pause();
             isAudioPlaying = false;
@@ -365,7 +355,6 @@
             recordBtn.classList.add('recording');
             statusText.textContent = '录音中...';
             
-            // 这里为了视觉反馈，去掉文字替换，只保留波浪效果
             wordDisplay.className = 'read-word-hidden';
             wordDisplay.textContent = '';
             
@@ -382,13 +371,10 @@
         isRecording = false;
         recordBtn.classList.remove('recording');
         statusText.textContent = '判定结果...';
-        
         bars.forEach(b => b.classList.remove('playing'));
     }
 
-    // 判断发音对错逻辑
     function evaluatePronunciation(duration) {
-        // 揭晓正确答案
         wordDisplay.className = 'read-word-reveal';
         wordDisplay.textContent = currentWord;
         
@@ -400,7 +386,6 @@
             resultText.className = 'result-text result-success';
         }
         
-        // 显示下一题按钮
         nextBtn.classList.add('show');
         if (readIndex === readItems.length - 1) {
             nextBtn.innerHTML = '🎉 完成本组 <i class="fas fa-check"></i>';
