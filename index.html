@@ -108,11 +108,8 @@
 
 <script>
   // ==================== 核心配置 ====================
-  // TTS 语音合成云函数 URL
-  const TTS_URL = 'https://1548231477-25c3dnboib.ap-guangzhou.tencentscf.com'; 
-  
-  // SOE 发音评测云函数 URL
-  const SOE_URL = 'https://1548231477-k4aksbj73p.ap-guangzhou.tencentscf.com'; 
+  // 你的 TTS 发音和 SOE 评测现在共用这一个云函数地址
+  const API_URL = 'https://1548231477-k4aksbj73p.ap-guangzhou.tencentscf.com'; 
 
   // ==================== 状态 ====================
   let groups = [];
@@ -143,7 +140,7 @@
     if (currentPlayingAudio) { currentPlayingAudio.pause(); currentPlayingAudio = null; }
     
     try {
-      const response = await fetch(TTS_URL, { 
+      const response = await fetch(API_URL, { 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'tts', text: text }) 
@@ -324,13 +321,21 @@
         
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            mediaRecorder = new MediaRecorder(stream);
+            
+            // 👇 动态判断支持的录音格式
+            let mimeType = '';
+            if (MediaRecorder.isTypeSupported('audio/webm')) mimeType = 'audio/webm';
+            else if (MediaRecorder.isTypeSupported('audio/mp4')) mimeType = 'audio/mp4';
+            else if (MediaRecorder.isTypeSupported('audio/wav')) mimeType = 'audio/wav';
+
+            mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType });
             audioChunks = [];
             
             mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
             
             mediaRecorder.onstop = async () => {
-                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                // 👇 使用对应的类型创建 Blob
+                const audioBlob = new Blob(audioChunks, { type: mimeType || 'audio/webm' });
                 evaluatePronunciation(audioBlob);
                 stream.getTracks().forEach(track => track.stop());
             };
@@ -365,7 +370,7 @@
             const base64data = reader.result.split(',')[1]; 
             
             try {
-                const response = await fetch(SOE_URL, { 
+                const response = await fetch(API_URL, { 
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ 
