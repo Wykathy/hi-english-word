@@ -108,7 +108,6 @@
 
 <script>
   // ==================== 核心配置 ====================
-  // 你的 TTS 发音和 SOE 评测现在共用这一个云函数地址
   const API_URL = 'https://1548231477-k4aksbj73p.ap-guangzhou.tencentscf.com'; 
 
   // ==================== 状态 ====================
@@ -146,8 +145,6 @@
         body: JSON.stringify({ action: 'tts', text: text }) 
       });
       
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      
       const result = await response.json();
       if (result.audioBase64) {
         const audioSrc = 'data:audio/mp3;base64,' + result.audioBase64;
@@ -157,16 +154,12 @@
         if (onStart) audio.onplay = onStart;
         if (onEnd) audio.onended = onEnd;
         
-        audio.play().catch(e => { 
-            console.error('播放异常:', e); 
-            showToast('请再点一次播放'); 
-        });
+        audio.play().catch(e => showToast('请再点一次播放'));
       } else {
         showToast('语音生成失败');
       }
     } catch (error) { 
-        console.error('请求失败详情:', error); 
-        showToast('网络请求失败，请看控制台'); 
+        showToast('网络请求失败'); 
     }
   }
 
@@ -246,12 +239,8 @@
 
       <div class="dictation-card read-card">
         <div class="progress-container">
-            <div class="progress-header">
-                <span>进度: ${readIndex + 1} / ${readItems.length}</span>
-            </div>
-            <div class="progress-bar-bg">
-                <div class="progress-bar-fill" style="width: ${progressPercent}%;"></div>
-            </div>
+            <div class="progress-header"><span>进度: ${readIndex + 1} / ${readItems.length}</span></div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: ${progressPercent}%;"></div></div>
         </div>
 
         <div class="read-word-reveal" id="wordDisplay">${escapeHtml(currentWord)}</div>
@@ -293,10 +282,7 @@
             playIcon.className = 'fas fa-pause';
             speak(currentWord, 
                 () => { isAudioPlaying = true; },
-                () => { 
-                    isAudioPlaying = false;
-                    playIcon.className = 'fas fa-play';
-                }
+                () => { isAudioPlaying = false; playIcon.className = 'fas fa-play'; }
             );
         }
     };
@@ -321,21 +307,13 @@
         
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            
-            // 👇 动态判断支持的录音格式
-            let mimeType = '';
-            if (MediaRecorder.isTypeSupported('audio/webm')) mimeType = 'audio/webm';
-            else if (MediaRecorder.isTypeSupported('audio/mp4')) mimeType = 'audio/mp4';
-            else if (MediaRecorder.isTypeSupported('audio/wav')) mimeType = 'audio/wav';
-
-            mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType });
+            mediaRecorder = new MediaRecorder(stream);
             audioChunks = [];
             
             mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
             
             mediaRecorder.onstop = async () => {
-                // 👇 使用对应的类型创建 Blob
-                const audioBlob = new Blob(audioChunks, { type: mimeType || 'audio/webm' });
+                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
                 evaluatePronunciation(audioBlob);
                 stream.getTracks().forEach(track => track.stop());
             };
@@ -384,10 +362,10 @@
                 
                 if (result.pronAccuracy !== undefined) {
                     if (result.isPass) {
-                        resultText.textContent = `✅ 发音合格！(得分: ${result.pronAccuracy})`;
+                        resultText.textContent = `✅ 发音合格！`;
                         resultText.className = 'result-text result-success';
                     } else {
-                        resultText.textContent = `❌ 发音不太标准哦 (得分: ${result.pronAccuracy})`;
+                        resultText.textContent = `❌ 发音不太标准哦`;
                         resultText.className = 'result-text result-error';
                     }
                     
@@ -398,7 +376,7 @@
                         nextBtn.innerHTML = '下一个单词 <i class="fas fa-arrow-right"></i>';
                     }
                 } else {
-                    resultText.textContent = '评测失败，请重试';
+                    resultText.textContent = '识别失败，请重新读一次';
                     resultText.className = 'result-text result-error';
                 }
             } catch (err) {
@@ -470,172 +448,4 @@
     }
   }
 
-  // ==================== 词库界面 ====================
-  function renderLibrary() {
-    const groupListHtml = groups.length === 0
-      ? `<div class="empty-state"><i class="fas fa-inbox"></i>还没有任何小组<br>去上面输入内容，马上创建第一个小组吧</div>`
-      : groups.map((group, index) => {
-          const isEditing = editingGroupId === group.id;
-          const preview = group.items.slice(0, 3).map(i => escapeHtml(i.text)).join(' · ');
-          const more = group.items.length > 3 ? ' …' : '';
-
-          const titleHtml = isEditing
-            ? `<input class="edit-name-input" id="editNameInput" value="${escapeHtml(group.name)}" autofocus />`
-            : `<div class="group-title">${escapeHtml(group.name)}<span class="badge">${group.items.length}</span></div>`;
-
-          const editActionsHtml = isEditing
-            ? `<div class="edit-actions"><button class="btn btn-primary save-name" data-id="${group.id}">保存</button><button class="btn btn-secondary cancel-edit">取消</button></div>`
-            : '';
-
-          const normalActionsHtml = isEditing ? '' : `
-            <button class="icon-btn move-up" data-index="${index}" ${index === 0 ? 'disabled' : ''}><i class="fas fa-arrow-up"></i></button>
-            <button class="icon-btn move-down" data-index="${index}" ${index === groups.length - 1 ? 'disabled' : ''}><i class="fas fa-arrow-down"></i></button>
-            <button class="icon-btn edit-name"><i class="fas fa-pen"></i></button>
-            <button class="icon-btn play-first"><i class="fas fa-volume-up"></i></button>
-            <button class="icon-btn delete-group"><i class="fas fa-trash-alt"></i></button>
-          `;
-
-          return `
-            <div class="group-item" data-group-id="${group.id}" data-index="${index}">
-              <div class="group-info">
-                ${titleHtml}
-                ${!isEditing ? `<div class="group-preview">${preview}${more}</div>` : ''}
-                ${editActionsHtml}
-              </div>
-              <div class="group-actions">${normalActionsHtml}</div>
-            </div>
-          `;
-        }).join('');
-
-    mainContent.innerHTML = `
-      <div class="page-title"><i class="fas fa-folder-open"></i> 词库 / 句库</div>
-      <div class="card">
-        <div class="input-group">
-          <textarea id="batchInput" placeholder="输入单词或句子，每行一个...&#10;例如：&#10;apple&#10;I love learning English."></textarea>
-          <div class="hint"><i class="fas fa-info-circle"></i> 每行一条，保存后自动生成语音记录</div>
-          <div class="btn-row">
-            <button class="btn btn-primary" id="saveBatchBtn"><i class="fas fa-plus-circle"></i> 录入并分组</button>
-          </div>
-        </div>
-      </div>
-      <div class="flex" style="justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <div class="page-title" style="font-size: 18px; margin-bottom: 0;"><i class="fas fa-layer-group"></i> 我的小组</div>
-        <span class="text-muted" id="groupCount">${groups.length} 组</span>
-      </div>
-      <div class="group-list" id="groupList">${groupListHtml}</div>
-    `;
-
-    document.getElementById('saveBatchBtn').onclick = handleSaveBatch;
-
-    const groupListEl = document.getElementById('groupList');
-    if (groupListEl) {
-      groupListEl.onclick = function(e) {
-        const groupItem = e.target.closest('.group-item');
-        if (!groupItem) return;
-        const groupId = groupItem.dataset.groupId;
-        const groupIndex = parseInt(groupItem.dataset.index);
-        const group = groups.find(g => g.id === groupId);
-        if (!group) return;
-
-        if (e.target.closest('.delete-group')) {
-          e.stopPropagation();
-          if (confirm('确定要删除这个小组吗？')) {
-            groups = groups.filter(g => g.id !== groupId);
-            saveData();
-            if (selectedGroupId === groupId) selectedGroupId = groups.length > 0 ? groups[0].id : null;
-            if (editingGroupId === groupId) editingGroupId = null;
-            renderLibrary(); showToast('已删除小组');
-          }
-          return;
-        }
-        if (e.target.closest('.move-up')) {
-          e.stopPropagation();
-          if (groupIndex > 0) {
-            [groups[groupIndex - 1], groups[groupIndex]] = [groups[groupIndex], groups[groupIndex - 1]];
-            saveData(); renderLibrary(); showToast('已上移');
-          }
-          return;
-        }
-        if (e.target.closest('.move-down')) {
-          e.stopPropagation();
-          if (groupIndex < groups.length - 1) {
-            [groups[groupIndex + 1], groups[groupIndex]] = [groups[groupIndex], groups[groupIndex + 1]];
-            saveData(); renderLibrary(); showToast('已下移');
-          }
-          return;
-        }
-        if (e.target.closest('.edit-name')) { e.stopPropagation(); editingGroupId = groupId; renderLibrary(); return; }
-        if (e.target.closest('.save-name')) {
-          e.stopPropagation();
-          const input = document.getElementById('editNameInput');
-          if (input) {
-            const newName = input.value.trim();
-            if (!newName) { showToast('名称不能为空'); return; }
-            const targetGroup = groups.find(g => g.id === groupId);
-            if (targetGroup) { targetGroup.name = newName; saveData(); editingGroupId = null; renderLibrary(); showToast('已重命名'); }
-          }
-          return;
-        }
-        if (e.target.closest('.cancel-edit')) { e.stopPropagation(); editingGroupId = null; renderLibrary(); return; }
-        if (e.target.closest('.play-first')) {
-          e.stopPropagation();
-          if (group.items.length > 0) speak(group.items[0].text); else showToast('小组没有内容');
-          return;
-        }
-        if (!editingGroupId) {
-          selectedGroupId = groupId; switchTab('dictation'); showToast(`已选择「${group.name}」进行听写`);
-        }
-      };
-    }
-
-    const editInput = document.getElementById('editNameInput');
-    if (editInput) {
-      editInput.focus(); editInput.select();
-      editInput.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter') {
-          ev.preventDefault();
-          const targetGroup = groups.find(g => g.id === editingGroupId);
-          if (targetGroup) {
-            const newName = editInput.value.trim();
-            if (!newName) { showToast('名称不能为空'); return; }
-            targetGroup.name = newName; saveData(); editingGroupId = null; renderLibrary(); showToast('已重命名');
-          }
-        } else if (ev.key === 'Escape') { editingGroupId = null; renderLibrary(); }
-      });
-    }
-  }
-
-  function handleSaveBatch() {
-    try {
-      const textarea = document.getElementById('batchInput');
-      if (!textarea) return;
-      const raw = textarea.value.trim();
-      if (!raw) { showToast('请输入一些单词或句子'); return; }
-      const lines = raw.split('\n').map(s => s.trim()).filter(s => s.length > 0);
-      if (lines.length === 0) { showToast('没有有效内容'); return; }
-
-      const now = new Date();
-      const dateStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
-      const newGroup = {
-        id: genId(), name: `小组 ${dateStr}`, createdAt: Date.now(),
-        items: lines.map(line => ({ id: genId(), text: line }))
-      };
-
-      groups.unshift(newGroup);
-      saveData(); textarea.value = ''; editingGroupId = null; renderLibrary();
-      showToast(`已创建「${newGroup.name}」包含 ${lines.length} 条记录`);
-    } catch (err) { showToast('保存失败: ' + err.message); }
-  }
-
-  // ==================== 启动 ====================
-  function init() {
-    loadData();
-    if (groups.length > 0 && !selectedGroupId) selectedGroupId = groups[0].id;
-    switchTab('dictation');
-  }
-
-  init();
-  window.addEventListener('beforeunload', saveData);
-</script>
-</body>
-</html>
+  // ==================== 
