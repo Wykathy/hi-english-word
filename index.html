@@ -1,378 +1,195 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>单词听写 · 卡片</title>
+  <title>单词听写</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background: #f5f7fa; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-    .app-container { width: 100%; max-width: 480px; height: 100vh; max-height: 800px; background: white; border-radius: 32px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08); display: flex; flex-direction: column; overflow: hidden; position: relative; }
-    .main-content { flex: 1; overflow-y: auto; padding: 20px 18px 10px 18px; scrollbar-width: thin; }
-    .page-title { font-size: 24px; font-weight: 700; color: #1e293b; margin-bottom: 16px; letter-spacing: -0.3px; display: flex; align-items: center; gap: 8px; }
-    .page-title i { font-size: 22px; color: #4f46e5; }
-    .card { background: #ffffff; border-radius: 20px; padding: 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02); border: 1px solid #eef2f6; margin-bottom: 18px; }
-    .input-group { display: flex; flex-direction: column; gap: 10px; }
-    textarea { width: 100%; border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 14px 16px; font-size: 15px; line-height: 1.5; resize: vertical; min-height: 100px; background: #fafcff; outline: none; transition: 0.2s; }
-    textarea:focus { border-color: #4f46e5; background: #ffffff; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
-    .hint { font-size: 13px; color: #94a3b8; margin-top: 4px; padding-left: 4px; }
-    .btn-row { display: flex; gap: 10px; margin-top: 8px; }
-    .btn { border: none; border-radius: 30px; padding: 12px 20px; font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: 0.2s; background: #ffffff; border: 1.5px solid #e2e8f0; color: #334155; flex: 1; }
-    .btn-primary { background: #4f46e5; border: 1.5px solid #4f46e5; color: white; box-shadow: 0 6px 14px rgba(79, 70, 229, 0.25); }
-    .btn-primary:active { background: #4338ca; transform: scale(0.98); }
-    .btn-secondary { background: #ffffff; border: 1.5px solid #e2e8f0; color: #334155; }
-    .btn-secondary:active { background: #f8fafc; transform: scale(0.98); }
-    .btn-small { padding: 8px 14px; font-size: 14px; flex: none; }
-    .group-list { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
-    .group-item { background: #ffffff; border-radius: 18px; padding: 14px 16px; border: 1px solid #eef2f6; display: flex; align-items: center; justify-content: space-between; transition: 0.15s; cursor: pointer; }
-    .group-item:active { background: #f8fafc; }
-    .group-info { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow: hidden; }
-    .group-title { font-weight: 600; font-size: 16px; color: #1e293b; display: flex; align-items: center; gap: 8px; }
-    .badge { background: #eef2ff; color: #4f46e5; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; flex-shrink: 0; }
-    .group-preview { font-size: 13px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
-    .group-actions { display: flex; gap: 2px; flex-shrink: 0; align-items: center; }
-    .icon-btn { background: transparent; border: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #94a3b8; cursor: pointer; transition: 0.15s; }
-    .icon-btn:active { background: #f1f5f9; color: #4f46e5; }
-    .icon-btn:disabled { opacity: 0.3; pointer-events: none; }
-    .edit-name-input { border: 1.5px solid #4f46e5; border-radius: 8px; padding: 6px 10px; font-size: 15px; font-weight: 600; color: #1e293b; outline: none; width: 100%; background: #ffffff; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
-    .edit-actions { display: flex; gap: 4px; margin-top: 6px; }
-    .edit-actions .btn { padding: 6px 12px; font-size: 13px; flex: none; border-radius: 20px; }
-    .bottom-nav { display: flex; background: #ffffff; border-top: 1px solid #eef2f6; padding: 8px 0 12px 0; box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.02); }
-    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; background: transparent; border: none; padding: 6px 0; font-size: 12px; font-weight: 500; color: #94a3b8; cursor: pointer; transition: 0.15s; }
-    .nav-item i { font-size: 22px; margin-bottom: 2px; }
-    .nav-item.active { color: #4f46e5; }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { background: #f5f7fa; display: flex; justify-content: center; min-height: 100vh; font-family: system-ui, sans-serif; }
+    .app { width: 100%; max-width: 480px; height: 100vh; max-height: 800px; background: #fff; display: flex; flex-direction: column; overflow: hidden; }
+    .main { flex: 1; overflow-y: auto; padding: 20px; }
+    .title { font-size: 22px; font-weight: bold; color: #1e293b; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+    .title i { color: #4f46e5; }
     
-    .dictation-card { background: #ffffff; border-radius: 24px; padding: 20px; border: 1px solid #eef2f6; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.02); margin-top: 6px; }
-    .dictation-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .dictation-header h3 { font-size: 18px; font-weight: 600; color: #1e293b; }
+    /* 卡片样式 */
+    .card { background: #fff; border-radius: 16px; padding: 15px; border: 1px solid #eef2f6; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
+    .row { display: flex; gap: 10px; align-items: center; }
+    select { flex: 1; padding: 10px; border-radius: 20px; border: 1px solid #e2e8f0; outline: none; font-size: 14px; background: #fafcff; }
+    .btn { border: none; border-radius: 20px; padding: 10px 15px; font-weight: bold; cursor: pointer; background: #eef2ff; color: #4f46e5; font-size: 14px; }
+    .btn:active { background: #e0e7ff; }
+    .btn-main { background: #4f46e5; color: #fff; width: 100%; margin-top: 10px; padding: 12px; }
     
-    .word-item { display: flex; align-items: center; padding: 12px 14px; border-radius: 16px; background: #fafcff; border: 1px solid #eef2f6; margin-bottom: 8px; transition: background 0.15s; cursor: pointer; }
-    .word-item:active { background: #eef2f6; }
-    .word-text { flex: 1; font-size: 17px; font-weight: 500; color: #1e293b; word-break: break-word; }
-    .word-audio-icon { width: 36px; height: 36px; border-radius: 50%; background: #eef2ff; display: flex; align-items: center; justify-content: center; color: #4f46e5; font-size: 18px; margin-left: 8px; flex-shrink: 0; }
+    /* 列表样式 */
+    .word-list { background: #fff; border-radius: 16px; padding: 0 15px; border: 1px solid #eef2f6; }
+    .word-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #eef2f6; font-size: 16px; color: #1e293b; cursor: pointer; }
+    .word-item:last-child { border-bottom: none; }
+    .word-item:active { background: #fafcff; }
+    .icon-play { color: #4f46e5; }
     
-    .empty-state { text-align: center; padding: 40px 20px; color: #94a3b8; font-size: 15px; line-height: 1.6; }
-    .empty-state i { font-size: 42px; margin-bottom: 12px; display: block; color: #cbd5e1; }
-    .hidden { display: none !important; }
-    .mt-16 { margin-top: 16px; }
-    .flex { display: flex; }
-    .text-muted { color: #94a3b8; font-size: 13px; }
-    .toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 22px; border-radius: 40px; font-size: 14px; font-weight: 500; box-shadow: 0 8px 20px rgba(0,0,0,0.15); z-index: 1000; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
+    /* 词库文本域 */
+    textarea { width: 100%; height: 100px; border-radius: 12px; border: 1px solid #e2e8f0; padding: 12px; outline: none; resize: none; background: #fafcff; font-size: 14px; margin-bottom: 5px; }
+    .group-box { background: #fff; padding: 15px; border-radius: 16px; border: 1px solid #eef2f6; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    
+    /* 底部导航 */
+    .nav { display: flex; border-top: 1px solid #eef2f6; padding: 10px 0; background: #fff; }
+    .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; border: none; background: none; font-size: 12px; color: #94a3b8; cursor: pointer; }
+    .nav-btn i { font-size: 20px; }
+    .nav-btn.active { color: #4f46e5; font-weight: bold; }
+    
+    .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 14px; z-index: 999; opacity: 0; transition: 0.3s; }
   </style>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 </head>
 <body>
-<div class="app-container">
-  <div class="main-content" id="mainContent"></div>
-  <div class="bottom-nav">
-    <button class="nav-item active" id="navDictation" data-tab="dictation">
-      <i class="fas fa-headphones"></i><span>背单词</span>
-    </button>
-    <button class="nav-item" id="navLibrary" data-tab="library">
-      <i class="fas fa-folder-open"></i><span>词库/句库</span>
-    </button>
+<div class="app">
+  <div class="main" id="mainContent"></div>
+  <div class="nav">
+    <button class="nav-btn active" id="tabDict" onclick="switchTab('dict')"><i class="fas fa-headphones"></i>背单词</button>
+    <button class="nav-btn" id="tabLib" onclick="switchTab('lib')"><i class="fas fa-folder-open"></i>词库/句库</button>
   </div>
 </div>
 
 <script>
-  // ==================== 核心配置 ====================
-  const API_URL = 'https://1548231477-k4aksbj73p.ap-guangzhou.tencentscf.com'; 
-
-  // ==================== 状态 ====================
-  let groups = [];
-  let currentTab = 'dictation';
+  const API_URL = 'https://1548231477-k4aksbj73p.ap-guangzhou.tencentscf.com';
+  let groups = JSON.parse(localStorage.getItem('wordGroups') || '[]');
+  let currentTab = 'dict';
   let selectedGroupId = null;
   let isShuffled = false;
-  let editingGroupId = null;
-  let currentPlayingAudio = null;
   let audioUnlocked = false;
+  let currentAudio = null;
 
-  // 👈 全局点击事件：只要用户点一下屏幕，立刻解锁浏览器的音频权限
-  document.body.addEventListener('click', function unlockAudio() {
+  // 👈 核心：点击屏幕解锁声音权限
+  document.body.addEventListener('click', function() {
     if (!audioUnlocked) {
-      const silentAudio = new Audio("data:audio/mp3;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA...");
-      silentAudio.play().then(() => {
-        audioUnlocked = true;
-        document.body.removeEventListener('click', unlockAudio);
-      }).catch(() => {});
+      const a = new Audio("data:audio/mp3;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA...");
+      a.play().then(() => { audioUnlocked = true; }).catch(() => {});
     }
   });
 
-  // ==================== 工具函数 ====================
-  function genId() { return Date.now() + '-' + Math.random().toString(36).substr(2, 9); }
-  function escapeHtml(unsafe) { return unsafe ? String(unsafe).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;") : ''; }
+  function showToast(msg) {
+    let t = document.querySelector('.toast');
+    if(!t) { t = document.createElement('div'); t.className='toast'; document.body.appendChild(t); }
+    t.textContent = msg; t.style.opacity = '1';
+    setTimeout(() => t.style.opacity = '0', 2000);
+  }
 
-  // 语音播放
-  async function speak(text) {
-    if (!text) return;
-    if (currentPlayingAudio) { currentPlayingAudio.pause(); currentPlayingAudio = null; }
-    
+  function saveData() { localStorage.setItem('wordGroups', JSON.stringify(groups)); }
+
+  // 👈 核心播放逻辑
+  async function playAudio(text) {
+    if (currentAudio) currentAudio.pause();
     try {
-      const response = await fetch(API_URL, { 
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'tts', text: text }) 
+      const res = await fetch(API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'tts', text: text })
       });
-      
-      const result = await response.json();
-      if (result.audioBase64) {
-        const audioSrc = 'data:audio/mp3;base64,' + result.audioBase64;
-        const audio = new Audio(audioSrc);
-        currentPlayingAudio = audio;
-        audio.play().catch(e => { 
-            console.error('播放被拦截:', e); 
-            showToast('请随便点击一下屏幕空白处，再点单词'); 
-        });
+      const data = await res.json();
+      if (data.audioBase64) {
+        currentAudio = new Audio('data:audio/mp3;base64,' + data.audioBase64);
+        currentAudio.play().catch(e => showToast('请点击屏幕空白处重试'));
       } else {
-        showToast('语音生成失败：云函数未返回数据');
+        showToast('语音生成失败: 云函数无返回');
       }
-    } catch (error) { 
-        console.error('请求失败详情:', error); 
-        showToast('网络请求失败'); 
-    }
+    } catch (e) { showToast('网络请求失败'); }
   }
-
-  function showToast(msg, duration = 2000) {
-    const old = document.querySelector('.toast'); if (old) old.remove();
-    const toast = document.createElement('div'); toast.className = 'toast'; toast.textContent = msg;
-    document.body.appendChild(toast);
-    setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, duration);
-  }
-
-  // ==================== 持久化 ====================
-  function loadData() { try { const s = localStorage.getItem('wordGroups_v1'); if (s) groups = JSON.parse(s) || []; } catch (e) { groups = []; } }
-  function saveData() { try { localStorage.setItem('wordGroups_v1', JSON.stringify(groups)); } catch (e) {} }
-
-  // ==================== 渲染核心 ====================
-  const mainContent = document.getElementById('mainContent');
-  const navDictation = document.getElementById('navDictation');
-  const navLibrary = document.getElementById('navLibrary');
 
   function switchTab(tab) {
     currentTab = tab;
-    navDictation.classList.toggle('active', tab === 'dictation');
-    navLibrary.classList.toggle('active', tab === 'library');
-    if (currentPlayingAudio) { currentPlayingAudio.pause(); }
+    document.getElementById('tabDict').classList.toggle('active', tab === 'dict');
+    document.getElementById('tabLib').classList.toggle('active', tab === 'lib');
+    if (currentAudio) currentAudio.pause();
     render();
   }
 
-  navDictation.onclick = () => switchTab('dictation');
-  navLibrary.onclick = () => switchTab('library');
-
   function render() {
-    if (currentTab === 'library') renderLibrary();
-    else renderDictation();
+    if (currentTab === 'dict') renderDict();
+    else renderLib();
   }
 
-  // ==================== 背单词界面 ====================
-  function renderDictation() {
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // ================= 背单词 =================
+  function renderDict() {
+    const main = document.getElementById('mainContent');
     if (groups.length === 0) {
-      mainContent.innerHTML = `<div class="page-title"><i class="fas fa-headphones"></i> 背单词</div><div class="empty-state"><i class="fas fa-file-audio"></i>还没有词库/句库<br>请先在「词库/句库」中录入单词或句子</div>`;
+      main.innerHTML = `<div class="title"><i class="fas fa-headphones"></i>背单词</div><p style="text-align:center;color:#94a3b8;margin-top:40px;">还没有词库，请先去词库录入</p>`;
       return;
     }
+    if (!selectedGroupId || !groups.find(g => g.id === selectedGroupId)) selectedGroupId = groups[0].id;
+    
+    const group = groups.find(g => g.id === selectedGroupId);
+    let items = isShuffled ? shuffle([...group.items]) : group.items;
+    
+    const opts = groups.map(g => `<option value="${g.id}" ${g.id === selectedGroupId ? 'selected' : ''}>${g.name} (${g.items.length})</option>`).join('');
+    const list = items.map(i => `<div class="word-item" onclick="playAudio('${i.text}')"><span>${i.text}</span><i class="fas fa-play icon-play"></i></div>`).join('');
 
-    if (!selectedGroupId || !groups.some(g => g.id === selectedGroupId)) selectedGroupId = groups[0].id;
-
-    const activeGroup = groups.find(g => g.id === selectedGroupId);
-    let items = [...activeGroup.items];
-    if (isShuffled) shuffleArray(items);
-
-    const groupOptions = groups.map(g => `<option value="${g.id}" ${g.id === selectedGroupId ? 'selected' : ''}>${escapeHtml(g.name)} (${g.items.length})</option>`).join('');
-    const wordListHtml = items.map(item => `<div class="word-item" data-text="${escapeHtml(item.text)}"><span class="word-text">${escapeHtml(item.text)}</span><span class="word-audio-icon"><i class="fas fa-play"></i></span></div>`).join('');
-
-    mainContent.innerHTML = `
-      <div class="page-title"><i class="fas fa-headphones"></i> 背单词</div>
-      <div class="card" style="padding: 14px 16px;">
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <select id="groupSelect" style="flex: 1; padding: 12px 14px; border-radius: 30px; border: 1.5px solid #e2e8f0; background: #fafcff; font-size: 15px; outline: none;">${groupOptions}</select>
-          <button class="btn btn-secondary btn-small" id="shuffleBtn" style="flex: none;"><i class="fas fa-random"></i> ${isShuffled ? '已打乱' : '打乱顺序'}</button>
-        </div>
-      </div>
-      <div class="dictation-card">
-        <div class="dictation-header"><h3><i class="fas fa-list-ul" style="margin-right: 6px; color: #4f46e5;"></i> 听写列表</h3><span class="badge" style="font-size: 13px;">${items.length} 项</span></div>
-        <div class="word-list" id="wordList">${wordListHtml}</div>
-        <div class="text-muted mt-16" style="text-align: center;"><i class="fas fa-hand-pointer"></i> 点击任意单词/句子播放发音</div>
-      </div>
-    `;
-
-    document.getElementById('groupSelect').onchange = (e) => { selectedGroupId = e.target.value; renderDictation(); };
-    document.getElementById('shuffleBtn').onclick = () => { isShuffled = !isShuffled; renderDictation(); showToast(isShuffled ? '已打乱顺序' : '已恢复原顺序'); };
-
-    const wordListEl = document.getElementById('wordList');
-    if (wordListEl) {
-      wordListEl.onclick = (e) => {
-        const wordItem = e.target.closest('.word-item');
-        if (wordItem) { const text = wordItem.dataset.text; if (text) speak(text); }
-      };
-    }
-  }
-
-  // ==================== 词库界面 ====================
-  function renderLibrary() {
-    const groupListHtml = groups.length === 0
-      ? `<div class="empty-state"><i class="fas fa-inbox"></i>还没有任何小组<br>去上面输入内容，马上创建第一个小组吧</div>`
-      : groups.map((group, index) => {
-          const isEditing = editingGroupId === group.id;
-          const preview = group.items.slice(0, 3).map(i => escapeHtml(i.text)).join(' · ');
-          const more = group.items.length > 3 ? ' …' : '';
-
-          const titleHtml = isEditing
-            ? `<input class="edit-name-input" id="editNameInput" value="${escapeHtml(group.name)}" autofocus />`
-            : `<div class="group-title">${escapeHtml(group.name)}<span class="badge">${group.items.length}</span></div>`;
-
-          const editActionsHtml = isEditing
-            ? `<div class="edit-actions"><button class="btn btn-primary save-name" data-id="${group.id}">保存</button><button class="btn btn-secondary cancel-edit">取消</button></div>`
-            : '';
-
-          const normalActionsHtml = isEditing ? '' : `
-            <button class="icon-btn move-up" data-index="${index}" ${index === 0 ? 'disabled' : ''}><i class="fas fa-arrow-up"></i></button>
-            <button class="icon-btn move-down" data-index="${index}" ${index === groups.length - 1 ? 'disabled' : ''}><i class="fas fa-arrow-down"></i></button>
-            <button class="icon-btn edit-name"><i class="fas fa-pen"></i></button>
-            <button class="icon-btn play-first"><i class="fas fa-volume-up"></i></button>
-            <button class="icon-btn delete-group"><i class="fas fa-trash-alt"></i></button>
-          `;
-
-          return `
-            <div class="group-item" data-group-id="${group.id}" data-index="${index}">
-              <div class="group-info">
-                ${titleHtml}
-                ${!isEditing ? `<div class="group-preview">${preview}${more}</div>` : ''}
-                ${editActionsHtml}
-              </div>
-              <div class="group-actions">${normalActionsHtml}</div>
-            </div>
-          `;
-        }).join('');
-
-    mainContent.innerHTML = `
-      <div class="page-title"><i class="fas fa-folder-open"></i> 词库 / 句库</div>
+    main.innerHTML = `
+      <div class="title"><i class="fas fa-headphones"></i>背单词</div>
       <div class="card">
-        <div class="input-group">
-          <textarea id="batchInput" placeholder="输入单词或句子，每行一个...&#10;例如：&#10;apple&#10;I love learning English."></textarea>
-          <div class="hint"><i class="fas fa-info-circle"></i> 每行一条，保存后自动生成语音记录</div>
-          <div class="btn-row">
-            <button class="btn btn-primary" id="saveBatchBtn"><i class="fas fa-plus-circle"></i> 录入并分组</button>
-          </div>
+        <div class="row">
+          <select onchange="selectedGroupId=this.value; renderDict()">${opts}</select>
+          <button class="btn" onclick="isShuffled=!isShuffled; renderDict()">${isShuffled ? '恢复顺序' : '打乱顺序'}</button>
         </div>
       </div>
-      <div class="flex" style="justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <div class="page-title" style="font-size: 18px; margin-bottom: 0;"><i class="fas fa-layer-group"></i> 我的小组</div>
-        <span class="text-muted" id="groupCount">${groups.length} 组</span>
-      </div>
-      <div class="group-list" id="groupList">${groupListHtml}</div>
+      <div class="word-list">${list}</div>
     `;
+  }
 
-    document.getElementById('saveBatchBtn').onclick = handleSaveBatch;
+  // ================= 词库 =================
+  function renderLib() {
+    const main = document.getElementById('mainContent');
+    const list = groups.map((g, idx) => `
+      <div class="group-box">
+        <div>
+          <strong style="color:#1e293b;">${g.name}</strong>
+          <div style="font-size:12px;color:#94a3b8;">共 ${g.items.length} 个词</div>
+        </div>
+        <button class="btn" style="color:#ef4444;background:#fee2e2;" onclick="delGroup(${idx})">删除</button>
+      </div>
+    `).join('');
 
-    const groupListEl = document.getElementById('groupList');
-    if (groupListEl) {
-      groupListEl.onclick = function(e) {
-        const groupItem = e.target.closest('.group-item');
-        if (!groupItem) return;
-        const groupId = groupItem.dataset.groupId;
-        const groupIndex = parseInt(groupItem.dataset.index);
-        const group = groups.find(g => g.id === groupId);
-        if (!group) return;
+    main.innerHTML = `
+      <div class="title"><i class="fas fa-folder-open"></i>词库/句库</div>
+      <div class="card">
+        <textarea id="libInput" placeholder="输入单词，每行一个...\n例如：\napple\nbanana"></textarea>
+        <button class="btn btn-main" onclick="saveLib()">录入并分组</button>
+      </div>
+      <div style="margin-top:20px;">${list}</div>
+    `;
+  }
 
-        if (e.target.closest('.delete-group')) {
-          e.stopPropagation();
-          if (confirm('确定要删除这个小组吗？')) {
-            groups = groups.filter(g => g.id !== groupId);
-            saveData();
-            if (selectedGroupId === groupId) selectedGroupId = groups.length > 0 ? groups[0].id : null;
-            if (editingGroupId === groupId) editingGroupId = null;
-            renderLibrary(); showToast('已删除小组');
-          }
-          return;
-        }
-        if (e.target.closest('.move-up')) {
-          e.stopPropagation();
-          if (groupIndex > 0) {
-            [groups[groupIndex - 1], groups[groupIndex]] = [groups[groupIndex], groups[groupIndex - 1]];
-            saveData(); renderLibrary(); showToast('已上移');
-          }
-          return;
-        }
-        if (e.target.closest('.move-down')) {
-          e.stopPropagation();
-          if (groupIndex < groups.length - 1) {
-            [groups[groupIndex + 1], groups[groupIndex]] = [groups[groupIndex], groups[groupIndex + 1]];
-            saveData(); renderLibrary(); showToast('已下移');
-          }
-          return;
-        }
-        if (e.target.closest('.edit-name')) { e.stopPropagation(); editingGroupId = groupId; renderLibrary(); return; }
-        if (e.target.closest('.save-name')) {
-          e.stopPropagation();
-          const input = document.getElementById('editNameInput');
-          if (input) {
-            const newName = input.value.trim();
-            if (!newName) { showToast('名称不能为空'); return; }
-            const targetGroup = groups.find(g => g.id === groupId);
-            if (targetGroup) { targetGroup.name = newName; saveData(); editingGroupId = null; renderLibrary(); showToast('已重命名'); }
-          }
-          return;
-        }
-        if (e.target.closest('.cancel-edit')) { e.stopPropagation(); editingGroupId = null; renderLibrary(); return; }
-        if (e.target.closest('.play-first')) {
-          e.stopPropagation();
-          if (group.items.length > 0) speak(group.items[0].text); else showToast('小组没有内容');
-          return;
-        }
-        if (!editingGroupId) {
-          selectedGroupId = groupId; switchTab('dictation'); showToast(`已选择「${group.name}」进行听写`);
-        }
-      };
-    }
+  function saveLib() {
+    const val = document.getElementById('libInput').value.trim();
+    if (!val) return showToast('请输入内容');
+    const lines = val.split('\n').map(s => s.trim()).filter(s => s);
+    if (lines.length === 0) return;
+    
+    const newGroup = {
+      id: Date.now().toString(),
+      name: `小组 ${new Date().getMonth()+1}/${new Date().getDate()}`,
+      items: lines.map(l => ({ id: Math.random().toString(), text: l }))
+    };
+    groups.unshift(newGroup);
+    saveData(); renderLib(); showToast('录入成功');
+  }
 
-    const editInput = document.getElementById('editNameInput');
-    if (editInput) {
-      editInput.focus(); editInput.select();
-      editInput.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter') {
-          ev.preventDefault();
-          const targetGroup = groups.find(g => g.id === editingGroupId);
-          if (targetGroup) {
-            const newName = editInput.value.trim();
-            if (!newName) { showToast('名称不能为空'); return; }
-            targetGroup.name = newName; saveData(); editingGroupId = null; renderLibrary(); showToast('已重命名');
-          }
-        } else if (ev.key === 'Escape') { editingGroupId = null; renderLibrary(); }
-      });
+  function delGroup(idx) {
+    if (confirm('确定删除这个小组吗？')) {
+      groups.splice(idx, 1);
+      saveData(); renderLib();
+      if (selectedGroupId === groups[idx]?.id) selectedGroupId = null;
     }
   }
 
-  function handleSaveBatch() {
-    try {
-      const textarea = document.getElementById('batchInput');
-      if (!textarea) return;
-      const raw = textarea.value.trim();
-      if (!raw) { showToast('请输入一些单词或句子'); return; }
-      const lines = raw.split('\n').map(s => s.trim()).filter(s => s.length > 0);
-      if (lines.length === 0) { showToast('没有有效内容'); return; }
-
-      const now = new Date();
-      const dateStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
-      const newGroup = {
-        id: genId(), name: `小组 ${dateStr}`, createdAt: Date.now(),
-        items: lines.map(line => ({ id: genId(), text: line }))
-      };
-
-      groups.unshift(newGroup);
-      saveData(); textarea.value = ''; editingGroupId = null; renderLibrary();
-      showToast(`已创建「${newGroup.name}」包含 ${lines.length} 条记录`);
-    } catch (err) { showToast('保存失败: ' + err.message); }
-  }
-
-  // ==================== 启动 ====================
-  function init() {
-    loadData();
-    if (groups.length > 0 && !selectedGroupId) selectedGroupId = groups[0].id;
-    switchTab('dictation');
-  }
-
-  init();
-  window.addEventListener('beforeunload', saveData);
+  // 启动
+  render();
 </script>
 </body>
 </html>
