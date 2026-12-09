@@ -76,7 +76,6 @@
 
 <script>
   // ==================== 核心配置 ====================
-  // 请确认这里的网址是你真实的云函数地址！
   const API_URL = 'https://1548231477-k4aksbj73p.ap-guangzhou.tencentscf.com'; 
 
   // ==================== 状态 ====================
@@ -86,9 +85,9 @@
   let isShuffled = false;
   let editingGroupId = null;
   let currentPlayingAudio = null;
-  let audioUnlocked = false; // 👈 核心：记录是否已经解锁了音频权限
+  let audioUnlocked = false;
 
-  // 全局点击事件：只要用户点击了屏幕任何地方，立刻初始化一个静音音频，解锁浏览器播放权限
+  // 👈 全局点击事件：只要用户点一下屏幕，立刻解锁浏览器的音频权限
   document.body.addEventListener('click', function unlockAudio() {
     if (!audioUnlocked) {
       const silentAudio = new Audio("data:audio/mp3;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA...");
@@ -120,18 +119,16 @@
         const audioSrc = 'data:audio/mp3;base64,' + result.audioBase64;
         const audio = new Audio(audioSrc);
         currentPlayingAudio = audio;
-        
-        // 👈 强制调用播放
         audio.play().catch(e => { 
             console.error('播放被拦截:', e); 
-            showToast('请点击屏幕空白处再试'); 
+            showToast('请随便点击一下屏幕空白处，再点单词'); 
         });
       } else {
-        showToast('语音生成失败: 云函数返回为空');
+        showToast('语音生成失败：云函数未返回数据');
       }
     } catch (error) { 
         console.error('请求失败详情:', error); 
-        showToast('网络请求失败，请看控制台'); 
+        showToast('网络请求失败'); 
     }
   }
 
