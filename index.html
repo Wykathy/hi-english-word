@@ -12,31 +12,39 @@
     .title { font-size: 22px; font-weight: bold; color: #1e293b; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
     .title i { color: #4f46e5; }
     
-    /* 卡片样式 */
-    .card { background: #fff; border-radius: 16px; padding: 15px; border: 1px solid #eef2f6; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
+    .card { background: #fff; border-radius: 16px; padding: 15px; border: 1px solid #eef2f6; margin-bottom: 15px; }
     .row { display: flex; gap: 10px; align-items: center; }
     select { flex: 1; padding: 10px; border-radius: 20px; border: 1px solid #e2e8f0; outline: none; font-size: 14px; background: #fafcff; }
     .btn { border: none; border-radius: 20px; padding: 10px 15px; font-weight: bold; cursor: pointer; background: #eef2ff; color: #4f46e5; font-size: 14px; }
     .btn:active { background: #e0e7ff; }
     .btn-main { background: #4f46e5; color: #fff; width: 100%; margin-top: 10px; padding: 12px; }
     
-    /* 列表样式 */
     .word-list { background: #fff; border-radius: 16px; padding: 0 15px; border: 1px solid #eef2f6; }
     .word-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #eef2f6; font-size: 16px; color: #1e293b; cursor: pointer; }
     .word-item:last-child { border-bottom: none; }
     .word-item:active { background: #fafcff; }
     .icon-play { color: #4f46e5; }
     
-    /* 词库文本域 */
     textarea { width: 100%; height: 100px; border-radius: 12px; border: 1px solid #e2e8f0; padding: 12px; outline: none; resize: none; background: #fafcff; font-size: 14px; margin-bottom: 5px; }
     .group-box { background: #fff; padding: 15px; border-radius: 16px; border: 1px solid #eef2f6; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
     
-    /* 底部导航 */
+    /* 读单词专属样式 */
+    .read-card { display: flex; flex-direction: column; align-items: center; padding: 30px 20px; }
+    .read-word { font-size: 36px; font-weight: bold; color: #1e293b; margin-bottom: 20px; }
+    .action-row { display: flex; gap: 40px; margin-bottom: 20px; }
+    .circle-btn { width: 70px; height: 70px; border-radius: 50%; border: none; color: white; font-size: 24px; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .play-btn { background: #4f46e5; }
+    .record-btn { background: #ef4444; }
+    .record-btn.recording { animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+    .result-text { font-size: 18px; font-weight: bold; height: 25px; margin-bottom: 10px; }
+    .result-success { color: #10b981; }
+    .result-error { color: #ef4444; }
+    
     .nav { display: flex; border-top: 1px solid #eef2f6; padding: 10px 0; background: #fff; }
     .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; border: none; background: none; font-size: 12px; color: #94a3b8; cursor: pointer; }
     .nav-btn i { font-size: 20px; }
     .nav-btn.active { color: #4f46e5; font-weight: bold; }
-    
     .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 14px; z-index: 999; opacity: 0; transition: 0.3s; }
   </style>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -46,6 +54,7 @@
   <div class="main" id="mainContent"></div>
   <div class="nav">
     <button class="nav-btn active" id="tabDict" onclick="switchTab('dict')"><i class="fas fa-headphones"></i>背单词</button>
+    <button class="nav-btn" id="tabRead" onclick="switchTab('read')"><i class="fas fa-microphone"></i>读单词</button>
     <button class="nav-btn" id="tabLib" onclick="switchTab('lib')"><i class="fas fa-folder-open"></i>词库/句库</button>
   </div>
 </div>
@@ -58,8 +67,14 @@
   let isShuffled = false;
   let audioUnlocked = false;
   let currentAudio = null;
+  
+  // 录音状态
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let readIndex = 0;
+  let isRecording = false;
 
-  // 👈 核心：点击屏幕解锁声音权限
+  // 解锁声音
   document.body.addEventListener('click', function() {
     if (!audioUnlocked) {
       const a = new Audio("data:audio/mp3;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA...");
@@ -76,7 +91,7 @@
 
   function saveData() { localStorage.setItem('wordGroups', JSON.stringify(groups)); }
 
-  // 👈 核心播放逻辑
+  // 语音播放
   async function playAudio(text) {
     if (currentAudio) currentAudio.pause();
     try {
@@ -87,16 +102,17 @@
       const data = await res.json();
       if (data.audioBase64) {
         currentAudio = new Audio('data:audio/mp3;base64,' + data.audioBase64);
-        currentAudio.play().catch(e => showToast('请点击屏幕空白处重试'));
+        currentAudio.play().catch(e => showToast('请点击屏幕重试'));
       } else {
-        showToast('语音生成失败: 云函数无返回');
+        showToast('语音生成失败');
       }
-    } catch (e) { showToast('网络请求失败'); }
+    } catch (e) { showToast('网络错误'); }
   }
 
   function switchTab(tab) {
     currentTab = tab;
     document.getElementById('tabDict').classList.toggle('active', tab === 'dict');
+    document.getElementById('tabRead').classList.toggle('active', tab === 'read');
     document.getElementById('tabLib').classList.toggle('active', tab === 'lib');
     if (currentAudio) currentAudio.pause();
     render();
@@ -104,6 +120,7 @@
 
   function render() {
     if (currentTab === 'dict') renderDict();
+    else if (currentTab === 'read') renderRead();
     else renderLib();
   }
 
@@ -140,6 +157,114 @@
       </div>
       <div class="word-list">${list}</div>
     `;
+  }
+
+  // ================= 读单词 =================
+  function renderRead() {
+    const main = document.getElementById('mainContent');
+    if (groups.length === 0) {
+      main.innerHTML = `<div class="title"><i class="fas fa-microphone"></i>读单词</div><p style="text-align:center;color:#94a3b8;margin-top:40px;">还没有词库，请先去词库录入</p>`;
+      return;
+    }
+    if (!selectedGroupId || !groups.find(g => g.id === selectedGroupId)) selectedGroupId = groups[0].id;
+    
+    const group = groups.find(g => g.id === selectedGroupId);
+    if (readIndex >= group.items.length) readIndex = 0;
+    const word = group.items[readIndex].text;
+
+    const opts = groups.map(g => `<option value="${g.id}" ${g.id === selectedGroupId ? 'selected' : ''}>${g.name} (${g.items.length})</option>`).join('');
+
+    main.innerHTML = `
+      <div class="title"><i class="fas fa-microphone"></i>读单词</div>
+      <div class="card">
+        <div class="row">
+          <select onchange="selectedGroupId=this.value; readIndex=0; renderRead()">${opts}</select>
+        </div>
+      </div>
+      <div class="card read-card">
+        <div style="width:100%; color:#94a3b8; font-size:14px; margin-bottom:10px;">进度: ${readIndex+1} / ${group.items.length}</div>
+        <div class="read-word">${word}</div>
+        <div class="action-row">
+          <button class="circle-btn play-btn" onclick="playAudio('${word}')"><i class="fas fa-play"></i></button>
+          <button class="circle-btn record-btn" id="recordBtn" onmousedown="startRecord()" onmouseup="stopRecord()" ontouchstart="event.preventDefault(); startRecord()" ontouchend="event.preventDefault(); stopRecord()"><i class="fas fa-microphone"></i></button>
+        </div>
+        <div class="result-text" id="resultText"></div>
+        <button class="btn btn-main" id="nextBtn" style="display:none;" onclick="nextWord()">下一个单词</button>
+      </div>
+    `;
+  }
+
+  function nextWord() {
+    readIndex++;
+    renderRead();
+  }
+
+  // 录音逻辑
+  async function startRecord() {
+    if (isRecording) return;
+    document.getElementById('resultText').textContent = '正在录音...';
+    document.getElementById('nextBtn').style.display = 'none';
+    document.getElementById('recordBtn').classList.add('recording');
+    
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+      
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const reader = new FileReader();
+        reader.readAsDataURL(audioBlob);
+        reader.onloadend = async () => {
+          const base64data = reader.result.split(',')[1];
+          evaluateAudio(base64data);
+          stream.getTracks().forEach(track => track.stop());
+        };
+      };
+      
+      mediaRecorder.start();
+      isRecording = true;
+    } catch (err) {
+      showToast('无法访问麦克风');
+      document.getElementById('recordBtn').classList.remove('recording');
+    }
+  }
+
+  function stopRecord() {
+    if (!isRecording || !mediaRecorder) return;
+    mediaRecorder.stop();
+    isRecording = false;
+    document.getElementById('recordBtn').classList.remove('recording');
+  }
+
+  async function evaluateAudio(base64data) {
+    const group = groups.find(g => g.id === selectedGroupId);
+    const word = group.items[readIndex].text;
+    const resultText = document.getElementById('resultText');
+    
+    resultText.textContent = '正在评测...';
+    resultText.className = 'result-text';
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'soe', text: word, audioBase64: base64data })
+      });
+      const data = await res.json();
+
+      if (data.isPass) {
+        resultText.textContent = '✅ 发音合格！';
+        resultText.className = 'result-text result-success';
+      } else {
+        resultText.textContent = '❌ 发音不太标准，再试一次吧';
+        resultText.className = 'result-text result-error';
+      }
+      document.getElementById('nextBtn').style.display = 'block';
+    } catch (e) {
+      resultText.textContent = '评测失败，请重试';
+      resultText.className = 'result-text result-error';
+    }
   }
 
   // ================= 词库 =================
